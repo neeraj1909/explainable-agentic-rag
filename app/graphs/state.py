@@ -44,6 +44,7 @@ class MultiAgentRAGState(TypedDict, total=False):
     route_history: NotRequired[list[dict[str, Any]]]
     orchestrator_decision_reason: NotRequired[str]
     docs: NotRequired[list[Document]]
+    retrieval_attempted: NotRequired[bool]
     context: NotRequired[str]
     relevance_reason: NotRequired[str]
     answer: NotRequired[str]

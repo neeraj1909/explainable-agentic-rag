@@ -120,6 +120,7 @@ def test_multi_agent_graph_runs_with_injected_nodes_only(monkeypatch) -> None:
     assert result["final"]["sources"][0]["content"] == "Grounded answer evidence."
     assert result["final"]["sources"][0]["retriever_rank"] == 1
 
+
 def test_token_overlap_cannot_verify_a_contradiction() -> None:
     result = json.loads(
         agentic_rag_graph.calculate_faithfulness_stub(
@@ -129,6 +130,34 @@ def test_token_overlap_cannot_verify_a_contradiction() -> None:
     )
     assert result["verified"] is False
     assert result["verdict"] != "faithful"
+
+
+def test_multi_agent_empty_retrieval_stops_within_retry_budget() -> None:
+    class EmptyRetriever:
+        def __init__(self):
+            self.calls = 0
+
+        def invoke(self, query):
+            self.calls += 1
+            return []
+
+    retriever = EmptyRetriever()
+    nodes = multi_agent_graph.build_multi_agent_graph_nodes(
+        retriever=retriever,
+        query_chain=FakeChain("new query"),
+        answer_chain=FakeChain("fabricated answer"),
+    )
+    graph = multi_agent_graph.build_multi_agent_rag_graph(
+        nodes=nodes, checkpointer=InMemorySaver()
+    )
+    result = graph.invoke(
+        {"question": "What is known?", "retry_count": 0, "max_retries": 2},
+        {"configurable": {"thread_id": "empty"}},
+    )
+    assert retriever.calls == 3
+    assert result["final"]["needs_human_review"] is True
+    assert "fabricated answer" not in result["final"]["answer"]
+
 
 @pytest.mark.parametrize(
     "decision", [{"approved": False}, {}, {"approved": "true"}, "yes"]

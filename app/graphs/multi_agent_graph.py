@@ -214,9 +214,13 @@ class OrchestratorAgent:
             next_agent: AgentName = "query_planner"
             reason = "No retrieval query exists yet."
 
-        elif not state.get("docs"):
+        elif not state.get("docs") and not state.get("retrieval_attempted"):
             next_agent: AgentName = "retriever_agent"
             reason = "A query exists, but evidence has not been retrieved yet."
+
+        elif not state.get("docs"):
+            next_agent = "query_planner" if retry_count < max_retries else "finalize"
+            reason = "Retrieval returned no evidence; retry or stop at the retry limit."
 
         elif not state.get("answer"):
             next_agent: AgentName = "explainer_agent"
@@ -273,7 +277,9 @@ class QueryPlannerAgent:
         current_query = state.get("query") or state["question"]
         retry_count = state.get("retry_count", 0)
 
-        should_rewrite = bool(state.get("answer")) and not state.get("verified", False)
+        should_rewrite = (
+            bool(state.get("answer")) or state.get("retrieval_attempted", False)
+        ) and not state.get("verified", False)
 
         if should_rewrite:
             reason = state.get(
@@ -318,7 +324,9 @@ class QueryPlannerAgent:
             ),
         )
 
-        return output.model_dump()
+        payload = output.model_dump()
+        payload["retrieval_attempted"] = False
+        return payload
 
 
 class RetrieverAgent:
@@ -354,6 +362,7 @@ class RetrieverAgent:
 
         payload = output.model_dump(exclude={"docs"})
         payload["docs"] = docs
+        payload["retrieval_attempted"] = True
 
         return payload
 
@@ -418,13 +427,15 @@ class VerifierAgent:
         unsupported_claims = payload.get("unsupported_claims", [])
 
         verified = (
-            faithfulness_score >= self.faithfulness_threshold and not unsupported_claims
+            payload.get("verified") is True
+            and faithfulness_score >= self.faithfulness_threshold
+            and not unsupported_claims
         )
 
         reason = (
             "Answer is sufficiently supported by retrieved evidence."
             if verified
-            else "Answer has unsupported claims or insufficient faithfulness."
+            else "Semantic verification is unavailable or claims are unsupported."
         )
 
         output = VerifierOutput(
@@ -490,10 +501,14 @@ def finalize(state: MultiAgentRAGState) -> dict[str, Any]:
     needs_human_review = not verified and retry_count >= max_retries
 
     final_output = FinalOutput(
-        answer=state.get("answer"),
+        answer=(
+            state.get("answer")
+            if verified
+            else "No verified answer is available; human review is required."
+        ),
         explanation=state.get("explanation"),
         sources=sources,
-        faithfulness_score=state.get("faithfulness_score"),
+        faithfulness_score=state.get("faithfulness_score", 0.0),
         unsupported_claims=state.get("unsupported_claims", []),
         verified=state.get("verified", False),
         verification_method=state.get("verification_method"),
