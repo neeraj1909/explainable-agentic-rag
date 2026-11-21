@@ -110,6 +110,11 @@ class RagGraphNodes:
         if not state.get("needs_retrieval", True):
             return {"answer": "Please ask a document-grounded question."}
 
+        if not state.get("docs"):
+            return {
+                "answer": "No answer is available because no evidence was retrieved."
+            }
+
         answer = self.answer_chain.invoke(
             {
                 "question": state["question"],
@@ -130,7 +135,12 @@ class RagGraphNodes:
         faithfulness_score = result.get("faithfulness_score", 0.0)
         unsupported_claims = result.get("unsupported_claims", [])
 
-        verified = faithfulness_score >= 0.35 and not unsupported_claims
+        verified = (
+            result.get("verified") is True
+            and bool(state.get("docs"))
+            and faithfulness_score >= 0.35
+            and not unsupported_claims
+        )
 
         return {
             "faithfulness_score": faithfulness_score,
@@ -163,6 +173,7 @@ class RagGraphNodes:
             "unsupported_claims": state.get("unsupported_claims", []),
             "verified": state.get("verified", False),
             "retry_count": state.get("retry_count", 0),
+            "human_approved": state.get("human_approved", False),
         }
 
         return {"final": final}
@@ -175,16 +186,32 @@ class RagGraphNodes:
             "faithfulness_score": state.get("faithfulness_score"),
             "unsupported_claims": state.get("unsupported_claims", []),
             "retry_count": state.get("retry_count", 0),
-            "reason": "Faithfulness below threshold or unsupported claims found.",
+            "reason": "Semantic verification is unavailable or claims are unsupported.",
         }
 
         human_response = interrupt(review_payload)
+        if not isinstance(human_response, dict):
+            human_response = {}
 
         return {
             "needs_human_review": True,
             "human_review_reason": review_payload["reason"],
             "human_feedback": human_response.get("feedback"),
-            "human_approved": human_response.get("approved", False),
+            "human_approved": human_response.get("approved") is True,
+        }
+
+    def reject_review(self, state: RagGraphState) -> dict[str, Any]:
+        return {
+            "final": {
+                "answer": "No approved answer is available; human review is required.",
+                "sources": [],
+                "faithfulness_score": state.get("faithfulness_score", 0.0),
+                "unsupported_claims": state.get("unsupported_claims", []),
+                "verified": False,
+                "retry_count": state.get("retry_count", 0),
+                "needs_human_review": True,
+                "human_review_reason": "The draft was not approved.",
+            }
         }
 
 
@@ -263,6 +290,7 @@ def build_rag_graph(
     graph.add_node("verify_claims", resolved_nodes.verify_claims)
     graph.add_node("finalize", resolved_nodes.finalize)
     graph.add_node("human_review", resolved_nodes.human_review)
+    graph.add_node("reject_review", resolved_nodes.reject_review)
 
     graph.add_edge(START, "classify_query")
     graph.add_conditional_edges(
@@ -298,7 +326,14 @@ def build_rag_graph(
         },
     )
 
-    graph.add_edge("human_review", "finalize")
+    graph.add_conditional_edges(
+        "human_review",
+        lambda state: (
+            "finalize" if state.get("human_approved") is True else "reject_review"
+        ),
+        {"finalize": "finalize", "reject_review": "reject_review"},
+    )
+    graph.add_edge("reject_review", END)
     graph.add_edge("finalize", END)
 
     return graph.compile(

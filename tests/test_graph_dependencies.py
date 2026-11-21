@@ -1,5 +1,6 @@
 import json
 
+import pytest
 from langchain_core.documents import Document
 from langgraph.checkpoint.memory import InMemorySaver
 
@@ -39,6 +40,7 @@ def fake_verifier(*, answer: str, evidence: str, threshold: float = 0.35) -> str
             "unsupported_claims": [],
             "verdict": "faithful",
             "method": "fake_verifier",
+            "verified": True,
             "threshold": threshold,
         }
     )
@@ -127,3 +129,42 @@ def test_token_overlap_cannot_verify_a_contradiction() -> None:
     )
     assert result["verified"] is False
     assert result["verdict"] != "faithful"
+
+@pytest.mark.parametrize(
+    "decision", [{"approved": False}, {}, {"approved": "true"}, "yes"]
+)
+def test_single_graph_rejected_review_does_not_finalize_draft(decision) -> None:
+    from langgraph.types import Command
+
+    nodes = agentic_rag_graph.RagGraphNodes(
+        retriever=FakeRetriever(),
+        answer_chain=FakeChain("The treatment did not reduce mortality."),
+        rewrite_chain=FakeChain("new query"),
+    )
+    graph = agentic_rag_graph.build_rag_graph(nodes=nodes, checkpointer=InMemorySaver())
+    config = {"configurable": {"thread_id": "rejected"}}
+    pending = graph.invoke({"question": "What happened?", "max_retries": 0}, config)
+    assert "__interrupt__" in pending
+    result = graph.invoke(Command(resume=decision), config)
+    if "final" not in result:
+        assert graph.get_state(config).next == ("human_review",)
+        return
+    assert result["final"]["needs_human_review"] is True
+    assert "treatment" not in result["final"]["answer"]
+
+
+def test_single_graph_approved_review_can_finalize_draft() -> None:
+    from langgraph.types import Command
+
+    nodes = agentic_rag_graph.RagGraphNodes(
+        retriever=FakeRetriever(),
+        answer_chain=FakeChain("Draft answer."),
+        rewrite_chain=FakeChain("new query"),
+    )
+    graph = agentic_rag_graph.build_rag_graph(nodes=nodes, checkpointer=InMemorySaver())
+    config = {"configurable": {"thread_id": "approved"}}
+    pending = graph.invoke({"question": "What happened?", "max_retries": 0}, config)
+    assert "__interrupt__" in pending
+    result = graph.invoke(Command(resume={"approved": True}), config)
+    assert result["final"]["answer"] == "Draft answer."
+    assert result["final"]["human_approved"] is True
