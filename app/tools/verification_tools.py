@@ -45,7 +45,7 @@ def calculate_faithfulness_stub(
     threshold: float = 0.35,
 ) -> str:
     """
-    Estimate whether an answer is faithful to provided evidence.
+    Measure lexical overlap, which cannot establish semantic faithfulness.
 
     Args:
         answer: The generated claim, summary or answer to verify.
@@ -66,6 +66,7 @@ def calculate_faithfulness_stub(
                 "unsupported_claims": [],
                 "verdict": "no_answer_provided",
                 "method": "token_overlap_stub",
+                "verified": False,
             },
             indent=2,
         )
@@ -77,6 +78,7 @@ def calculate_faithfulness_stub(
                 "unsupported_claims": answer_sentences,
                 "verdict": "no_evidence_provided",
                 "method": "token_overlap_stub",
+                "verified": False,
             },
             indent=2,
         )
@@ -101,11 +103,11 @@ def calculate_faithfulness_stub(
     )
 
     verdict = (
-        "faithful"
+        "requires_semantic_review"
         if faithfulness_score >= threshold and not unsupported_claims
-        else "partially_faithful"
+        else "partial_token_overlap"
         if faithfulness_score >= threshold
-        else "low_faithfulness"
+        else "low_token_overlap"
     )
 
     return json.dumps(
@@ -114,6 +116,7 @@ def calculate_faithfulness_stub(
             "unsupported_claims": unsupported_claims,
             "verdict": verdict,
             "method": "token_overlap_stub",
+            "verified": False,
             "threshold": threshold,
         },
         indent=2,

@@ -117,3 +117,13 @@ def test_multi_agent_graph_runs_with_injected_nodes_only(monkeypatch) -> None:
     assert result["final"]["route_history"]
     assert result["final"]["sources"][0]["content"] == "Grounded answer evidence."
     assert result["final"]["sources"][0]["retriever_rank"] == 1
+
+def test_token_overlap_cannot_verify_a_contradiction() -> None:
+    result = json.loads(
+        agentic_rag_graph.calculate_faithfulness_stub(
+            "The treatment did not reduce mortality.",
+            "The treatment reduced mortality.",
+        )
+    )
+    assert result["verified"] is False
+    assert result["verdict"] != "faithful"
