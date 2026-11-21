@@ -60,10 +60,8 @@ def _build_test_repository(tmp_path: Path) -> tuple[Path, AppSettings]:
     settings = AppSettings(
         _env_file=None,
         chat_model="test-chat-model",
-        chat_api_key="must-not-appear",
-        chat_api_base="https://private-provider.invalid/v1",
         embedding_model="test-embedding-model",
-        embedding_api_key="must-not-appear",
+        openai_api_key="must-not-appear",
         docs_dir=Path("docs"),
         index_dir=Path(".rag-index"),
         chunk_size=512,

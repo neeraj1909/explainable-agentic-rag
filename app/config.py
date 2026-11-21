@@ -14,6 +14,8 @@ from pydantic import (
 )
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+OPENAI_BASE_URL = "https://api.openai.com/v1"
+
 
 class ConfigurationError(RuntimeError):
     """Raised when a runtime operation is missing required configuration."""
@@ -30,29 +32,21 @@ class AppSettings(BaseSettings):
         populate_by_name=True,
     )
 
-    chat_model: str | None = Field(default=None, validation_alias="LITELLM_MODEL")
-    chat_api_key: SecretStr | None = Field(
-        default=None,
-        validation_alias="LITELLM_API_KEY",
-    )
-    chat_api_base: str | None = Field(
-        default=None,
-        validation_alias="LITELLM_API_BASE",
-    )
+    chat_model: str = Field(default="gpt-5.6-sol", validation_alias="OPENAI_CHAT_MODEL")
     chat_streaming: bool = Field(
         default=True,
-        validation_alias="LITELLM_STREAMING",
+        validation_alias="OPENAI_CHAT_STREAMING",
     )
     chat_timeout_seconds: PositiveFloat = Field(
         default=30.0,
-        validation_alias="LITELLM_TIMEOUT_SECONDS",
+        validation_alias="OPENAI_CHAT_TIMEOUT_SECONDS",
     )
 
     embedding_model: str = Field(
         default="text-embedding-3-large",
         validation_alias="OPENAI_EMBEDDING_MODEL",
     )
-    embedding_api_key: SecretStr | None = Field(
+    openai_api_key: SecretStr | None = Field(
         default=None,
         validation_alias="OPENAI_API_KEY",
     )
@@ -74,7 +68,7 @@ class AppSettings(BaseSettings):
         default=120,
         validation_alias="RAG_CHUNK_OVERLAP",
     )
-    top_k: PositiveInt = Field(default=4, validation_alias="RAG_TOP_K")
+    top_k: PositiveInt = Field(default=5, validation_alias="RAG_TOP_K")
     fetch_k_multiplier: PositiveInt = Field(
         default=4,
         validation_alias="RAG_FETCH_K_MULTIPLIER",
@@ -84,7 +78,7 @@ class AppSettings(BaseSettings):
         validation_alias="RAG_USE_RERANKER",
     )
     reranker_embedding_model: str = Field(
-        default="text-embedding-3-small",
+        default="text-embedding-3-large",
         validation_alias="RAG_RERANKER_EMBEDDING_MODEL",
     )
 
@@ -103,16 +97,6 @@ class AppSettings(BaseSettings):
 
     @field_validator(
         "chat_model",
-        "chat_api_base",
-        mode="before",
-    )
-    @classmethod
-    def normalize_optional_strings(cls, value: object) -> object:
-        if isinstance(value, str) and not value.strip():
-            return None
-        return value
-
-    @field_validator(
         "embedding_model",
         "reranker_embedding_model",
         "phoenix_project_name",
@@ -130,22 +114,14 @@ class AppSettings(BaseSettings):
         return self
 
     def require_chat_credentials(self) -> None:
-        missing = []
-        if not self.chat_model:
-            missing.append("LITELLM_MODEL")
-        if self.chat_api_key is None or not self.chat_api_key.get_secret_value():
-            missing.append("LITELLM_API_KEY")
-        if missing:
+        if self.openai_api_key is None or not self.openai_api_key.get_secret_value():
             raise ConfigurationError(
-                "Missing required chat settings: "
-                f"{', '.join(missing)}. Set them in the environment or `.env`."
+                "Missing required chat setting: OPENAI_API_KEY. "
+                "Set it in the environment or `.env`."
             )
 
     def require_embedding_credentials(self) -> None:
-        if (
-            self.embedding_api_key is None
-            or not self.embedding_api_key.get_secret_value()
-        ):
+        if self.openai_api_key is None or not self.openai_api_key.get_secret_value():
             raise ConfigurationError(
                 "Missing required embedding setting: OPENAI_API_KEY. "
                 "Set it in the environment or `.env`."
@@ -156,6 +132,11 @@ def get_settings() -> AppSettings:
     """Load and validate the current process configuration."""
 
     return AppSettings()
+
+
+def chat_model_options(model: str) -> dict[str, str]:
+    """Use the tool-compatible setting required by the default chat model."""
+    return {"reasoning_effort": "none"} if model == "gpt-5.6-sol" else {}
 
 
 def get_llm_client(
@@ -169,10 +150,11 @@ def get_llm_client(
 
     kwargs = {
         "model": resolved.chat_model,
-        "api_key": resolved.chat_api_key,
-        "base_url": resolved.chat_api_base,
+        "api_key": resolved.openai_api_key,
+        "base_url": OPENAI_BASE_URL,
         "streaming": (resolved.chat_streaming if streaming is None else streaming),
         "timeout": float(resolved.chat_timeout_seconds),
+        **chat_model_options(resolved.chat_model),
     }
     if temperature is not None:
         kwargs["temperature"] = temperature
@@ -189,6 +171,7 @@ def get_embedding_client(
 
     return OpenAIEmbeddings(
         model=resolved.embedding_model,
-        api_key=resolved.embedding_api_key,
+        api_key=resolved.openai_api_key,
+        base_url=OPENAI_BASE_URL,
         timeout=float(resolved.embedding_timeout_seconds),
     )

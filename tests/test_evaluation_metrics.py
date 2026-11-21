@@ -126,7 +126,7 @@ def test_build_ragas_metric_suite_uses_native_clients_and_public_factories(
         def __init__(self, **kwargs):
             self.kwargs = kwargs
 
-    monkeypatch.setattr(metrics, "OpenAI", fake_openai)
+    monkeypatch.setattr(metrics, "AsyncOpenAI", fake_openai)
     monkeypatch.setattr(metrics, "llm_factory", fake_llm_factory)
     monkeypatch.setattr(metrics, "OpenAIEmbeddings", fake_embeddings)
     monkeypatch.setattr(metrics, "Faithfulness", FakeMetricFactory)
@@ -137,22 +137,21 @@ def test_build_ragas_metric_suite_uses_native_clients_and_public_factories(
     settings = AppSettings(
         _env_file=None,
         chat_model="judge-model",
-        chat_api_key="chat-secret",
-        chat_api_base="https://chat.example/v1",
         embedding_model="embedding-model",
-        embedding_api_key="embedding-secret",
+        openai_api_key="test-secret",
     )
 
     suite = metrics.build_ragas_metric_suite(settings=settings)
 
     assert len(clients) == 2
     assert clients[0].kwargs == {
-        "api_key": "chat-secret",
-        "base_url": "https://chat.example/v1",
+        "api_key": "test-secret",
+        "base_url": "https://api.openai.com/v1",
         "timeout": 30.0,
     }
     assert clients[1].kwargs == {
-        "api_key": "embedding-secret",
+        "api_key": "test-secret",
+        "base_url": "https://api.openai.com/v1",
         "timeout": 30.0,
     }
     assert llm_calls == [
@@ -201,3 +200,30 @@ def test_metric_suite_rejects_non_finite_results() -> None:
                 reference="Reference.",
             )
         )
+
+
+def test_default_judge_model_uses_tool_compatible_reasoning(monkeypatch):
+    calls = []
+    monkeypatch.setattr(metrics, "AsyncOpenAI", lambda **kwargs: object())
+    monkeypatch.setattr(
+        metrics,
+        "llm_factory",
+        lambda model, **kwargs: (
+            calls.append(kwargs) or SimpleNamespace(model_args={"max_tokens": 1024})
+        ),
+    )
+    monkeypatch.setattr(metrics, "OpenAIEmbeddings", lambda **kwargs: object())
+    for name in (
+        "Faithfulness",
+        "ContextPrecision",
+        "ContextRecall",
+        "FactualCorrectness",
+        "AnswerRelevancy",
+    ):
+        monkeypatch.setattr(metrics, name, lambda **kwargs: object())
+    settings = AppSettings(_env_file=None, openai_api_key="test-key")
+
+    metrics.build_ragas_metric_suite(settings=settings)
+
+    assert calls[0]["reasoning_effort"] == "none"
+    assert calls[0]["temperature"] == 0

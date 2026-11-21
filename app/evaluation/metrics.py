@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from numbers import Real
 from typing import Literal, Protocol
 
-from openai import OpenAI
+from openai import AsyncOpenAI
 from pydantic import BaseModel, ConfigDict, FiniteFloat
 from ragas.embeddings import OpenAIEmbeddings
 from ragas.llms import llm_factory
@@ -18,7 +18,7 @@ from ragas.metrics.collections import (
     Faithfulness,
 )
 
-from app.config import AppSettings, get_settings
+from app.config import OPENAI_BASE_URL, AppSettings, chat_model_options, get_settings
 
 
 RAGAS_METRIC_NAMES = (
@@ -121,21 +121,28 @@ def build_ragas_metric_suite(
     resolved.require_embedding_credentials()
 
     chat_client_options = {
-        "api_key": resolved.chat_api_key.get_secret_value(),
+        "api_key": resolved.openai_api_key.get_secret_value(),
+        "base_url": OPENAI_BASE_URL,
         "timeout": float(resolved.chat_timeout_seconds),
     }
-    if resolved.chat_api_base is not None:
-        chat_client_options["base_url"] = resolved.chat_api_base
-    chat_client = OpenAI(**chat_client_options)
+    chat_client = AsyncOpenAI(**chat_client_options)
     evaluator_llm = llm_factory(
         resolved.chat_model,
         provider="openai",
         client=chat_client,
         temperature=0,
+        **chat_model_options(resolved.chat_model),
     )
 
-    embedding_client = OpenAI(
-        api_key=resolved.embedding_api_key.get_secret_value(),
+    if resolved.chat_model == "gpt-5.6-sol":
+        # RAGAS supplies max_tokens by default; this model requires the newer name.
+        evaluator_llm.model_args["max_completion_tokens"] = (
+            evaluator_llm.model_args.pop("max_tokens")
+        )
+
+    embedding_client = AsyncOpenAI(
+        api_key=resolved.openai_api_key.get_secret_value(),
+        base_url=OPENAI_BASE_URL,
         timeout=float(resolved.embedding_timeout_seconds),
     )
     evaluator_embeddings = OpenAIEmbeddings(

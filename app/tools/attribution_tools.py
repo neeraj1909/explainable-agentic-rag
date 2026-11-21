@@ -84,7 +84,7 @@ class Reranker:
     def __init__(
         self,
         embeddings: Embeddings | None = None,
-        model_name: str = "text-embedding-3-small",
+        model_name: str = "text-embedding-3-large",
         dimensions: int | None = None,
         max_chars_per_doc: int = 6000,
         openai_api_key: str | None = None,

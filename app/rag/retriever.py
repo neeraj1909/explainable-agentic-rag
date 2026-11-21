@@ -8,7 +8,7 @@ from langchain_core.retrievers import BaseRetriever
 from opentelemetry import trace
 from pydantic import ConfigDict
 
-from app.config import get_settings
+from app.config import OPENAI_BASE_URL, get_settings
 from app.rag.config import TOP_K
 from app.rag.loaders import load_pdf_documents
 from app.rag.splitter import split_documents
@@ -68,7 +68,8 @@ def build_attributed_retriever(k: int = TOP_K) -> AttributedVectorStoreRetriever
         settings.require_embedding_credentials()
         reranker = Reranker(
             model_name=settings.reranker_embedding_model,
-            openai_api_key=settings.embedding_api_key.get_secret_value(),
+            openai_api_key=settings.openai_api_key.get_secret_value(),
+            openai_base_url=OPENAI_BASE_URL,
             timeout=float(settings.embedding_timeout_seconds),
         )
     else:
