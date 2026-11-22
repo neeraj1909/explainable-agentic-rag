@@ -63,7 +63,7 @@ flowchart LR
     EMBED --> MEMORY[InMemoryVectorStore]
     QUERY[Query] --> RETRIEVE[Attributed retriever]
     MEMORY --> RETRIEVE
-    RETRIEVE --> OPTIONAL{Reranker enabled?}
+    RETRIEVE --> OPTIONAL{Second embedding pass enabled?}
     OPTIONAL -->|No| SELECT[Selected chunks]
     OPTIONAL -->|Yes| SECOND[Embedding-similarity rerank]
     SECOND --> SELECT
@@ -74,13 +74,16 @@ flowchart LR
 `app/rag/retriever.py` rebuilds the index when
 `build_attributed_retriever()` is called. The loader reads every `*.pdf`
 directly under `docs/`; it does not recurse into subdirectories. The current
-optional reranker embeds the query and candidate chunks again and compares
-cosine similarity. It is not a cross-encoder.
+optional second pass embeds the query and candidate chunks again and compares
+cosine similarity. It is disabled by default, is not a dedicated reranking
+model, and adds embedding requests. Its default model is the same
+`text-embedding-3-large` used in initial retrieval, so a ranking improvement is
+not assumed.
 
 ## Current component responsibilities
 
 - `app/config.py` owns the typed settings model, context-specific credential
-  checks, and construction of the OpenAI-compatible chat client and separate
+  checks, and construction of the direct OpenAI chat client and separate
   OpenAI embeddings client.
 - `app/schemas.py` retains the unchanged public `AgentResponse` used by the
   research assistant.
@@ -138,20 +141,24 @@ missing metadata stays explicitly absent rather than being fabricated.
 Graph verification currently calls `calculate_faithfulness_stub`, a token
 overlap heuristic. Its score is useful for exercising conditional graph
 routing, but it is not evidence that individual answer claims are entailed by
-specific chunks.
+specific chunks. The stub cannot set `verified=true`; by default graph answers
+therefore require review or are withheld. The two-step and agentic modes do
+not use the graph verification gate.
 
 ## State, checkpoints, and human review
 
 The single graph compiles with `InMemorySaver`, so its checkpoints live only in
 the current process. It has an `interrupt()` branch and a `Command(resume=...)`
 helper. The service returns a canonical `human_review` next action when the
-graph interrupts, but the CLI does not yet collect a decision or durably resume
-the run.
+graph interrupts. Only explicit approval can finalize a review draft; rejection
+or malformed approval withholds it. The CLI does not yet collect a decision or
+durably resume the run.
 
 The multi-agent graph combines `InMemorySaver` with LangGraph
 `PersistentDict` stores and explicitly syncs them to
 `.langgraph_checkpoints/multi_agent_graph.pkl`. This is useful for a local demo,
-not a concurrent or production-grade state store.
+not a concurrent or production-grade state store. Empty retrieval is bounded by
+the retry budget; an unverified answer is withheld with a review action.
 
 ## Observability
 
@@ -170,7 +177,9 @@ the trace store as sensitive data and review it before sharing.
 
 ## Current boundaries and known gaps
 
-- Chat and embeddings have separate credentials and endpoint behavior.
+- Chat and embeddings share `OPENAI_API_KEY` and use OpenAI directly. The
+  defaults are `gpt-5.6-sol` with `reasoning_effort=none`,
+  `text-embedding-3-large`, and retrieval `top_k=5`.
 - Index construction is synchronous, paid, and repeated per retriever build.
 - A checked pre-change corpus/configuration manifest exists, but the runtime
   does not yet propagate its version or enforce document-level access policy.
@@ -178,10 +187,9 @@ the trace store as sensitive data and review it before sharing.
 - There is no measured cross-encoder reranker.
 - Runtime success responses and progress events are canonical; public failure
   normalization is not yet implemented.
-- Evaluation still uses the legacy two-step callable rather than selecting all
-  four modes through `RAGService`.
+- The RAGAS runner selects all four modes through `RAGService`; the curated
+  dataset remains small and judge quality needs independent validation.
 - Human review is not interactive or durable.
-- Only the two-step mode has a RAGAS runner.
 - There are no HTTP, UI, CI, Docker application, or end-to-end layers.
 
 ## Target architecture
