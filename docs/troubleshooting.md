@@ -21,21 +21,15 @@ so Python can resolve `app` and relative output paths consistently.
 
 ## Missing model settings or authentication failures
 
-Copy `.env.example` to `.env`, then set:
+Copy `.env.example` to `.env` and set `OPENAI_API_KEY`. Chat and embeddings
+both use the direct OpenAI API. `OPENAI_CHAT_MODEL` defaults to `gpt-5.6-sol`
+with `reasoning_effort=none`; set it to another available OpenAI model if
+needed. Configuration errors list missing variable names without printing
+secrets.
 
-- `LITELLM_MODEL`
-- `LITELLM_API_KEY`
-- `LITELLM_API_BASE` when using a proxy or compatible endpoint
-- `OPENAI_API_KEY`
-
-Chat and embeddings are separate in the current implementation.
-`LITELLM_API_BASE` configures the chat client only; PDF indexing uses
-`OpenAIEmbeddings` and `OPENAI_API_KEY`. A chat proxy credential therefore does
-not automatically make local-PDF RAG work.
-
-Leave `LITELLM_API_BASE` empty for direct OpenAI chat access. Check the model
-name against the provider behind that endpoint. Configuration errors list the
-missing variable names without printing secret values.
+An exported environment variable takes precedence over `.env`. If an older
+`OPENAI_API_KEY` is exported, run `env -u OPENAI_API_KEY <command>` to use the
+key from `.env` for that process, or update the exported key securely.
 
 ## Phoenix connection or trace export errors
 
@@ -88,23 +82,24 @@ The reranker is disabled unless this is set:
 
 ```dotenv
 RAG_USE_RERANKER=true
-RAG_RERANKER_EMBEDDING_MODEL=text-embedding-3-small
+RAG_RERANKER_EMBEDDING_MODEL=text-embedding-3-large
 ```
 
-It performs a second embedding-similarity pass. It is not a cross-encoder, and
-enabling it adds embedding requests. Compare measured retrieval and answer
-quality before treating it as an improvement.
+It performs a second embedding-similarity pass, not a dedicated reranking
+model. Enabling it adds embedding requests; using the same model in both passes
+may not change ranking. Compare measured retrieval and answer quality before
+treating it as an improvement.
 
 ## Single graph requests human review
 
-`app.graphs.agentic_rag_graph` has an interrupt-and-resume branch, but the
-current command-line path automatically approves the review payload. The
-non-streaming helper's resumed-result handling is also a prototype boundary.
-Do not use it as a real approval control.
+`app.graphs.agentic_rag_graph` has an interrupt-and-resume branch. The default
+token-overlap verifier cannot establish semantic support, so graph answers
+require review. Only an explicit approval permits a review draft to finalize;
+the CLI cannot collect a decision or durably resume the run.
 
-If this path prevents a local experiment from completing, use
-`app.rag.cli --mode two-step` or `--mode agentic` while the review workflow is
-being hardened. A production fix needs to persist the pending state, collect an
+For a comparison with a different workflow, `app.rag.cli --mode two-step` and
+`--mode agentic` are available; they do not provide the graph verification
+gate. A durable review workflow needs to persist the pending state, collect an
 explicit approve/reject decision, resume the same thread, and test both paths.
 
 ## Multi-agent run uses stale state
