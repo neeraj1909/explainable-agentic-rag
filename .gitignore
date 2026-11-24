@@ -35,6 +35,7 @@ dist/
 
 # Logs
 *.log
+!/artifacts/evaluation/comparative-evaluation/**/*.log
 
 # Jupyter
 .ipynb_checkpoints/
