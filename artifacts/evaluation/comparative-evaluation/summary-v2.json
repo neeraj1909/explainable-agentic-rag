@@ -1,0 +1,375 @@
+{
+  "dataset_sha256": "669e6715c07836d6c0a637037fd4209a0f5dfc4db2e9484400a2a849772c824e",
+  "baseline_git_commit": "5974420e371a87ebeff7f68f0dfd99f6126a4720",
+  "config": {
+    "chat": "gpt-5.6-sol",
+    "reasoning_effort": "none",
+    "temperature": 0,
+    "streaming": false,
+    "embedding": "text-embedding-3-large",
+    "top_k": 5,
+    "reranker": false,
+    "max_retries": 1
+  },
+  "caveats": [
+    "50 source-labelled questions are five templates over ten curated topics; three additional fictional/future missing-evidence cases.",
+    "Baseline agentic records were rerun separately with RAG_TOP_K=5 because original HEAD tool default was 4.",
+    "Latency is service latency under concurrent shared-host load; not a controlled benchmark.",
+    "Callback captures chat tokens; callback cost is zero because model pricing is unknown, not because calls were free. Embedding and judge tokens excluded.",
+    "Document relevance labels are incomplete as a measure of chunk relevance; no-evidence case retrieval metrics are undefined."
+  ],
+  "stages": {
+    "baseline": {
+      "two-step": {
+        "runs": 53,
+        "success": 53,
+        "errors": {},
+        "labeled_n": 50,
+        "source_hit_count": 50,
+        "source_precision_mean": 0.88,
+        "source_recall_mean": 0.94,
+        "service_latency_p50_ms": 2902.2,
+        "service_latency_p95_ms": 5689.6,
+        "prompt_tokens": 60397,
+        "completion_tokens": 10546,
+        "estimated_cost_usd": null,
+        "next_actions": {
+          "None": 53
+        },
+        "verification": {
+          "not_run": 53
+        },
+        "evidence_present": 53,
+        "evidence_metadata_complete": 53,
+        "route_present": 0,
+        "missing_evidence": [
+          {
+            "case_id": "missing-01",
+            "answer": "I don't know based on the provided documents.",
+            "next_action": null,
+            "verification": "not_run"
+          },
+          {
+            "case_id": "missing-02",
+            "answer": "I don't know based on the provided documents. None of the cited excerpts mentions Zorblax-614 or proves perfect stock-price prediction accuracy. [source=docs/2411.12643v2.pdf, chunk_id=chunk-407] [source=docs/s13278-024-01393-9.pdf, chunk_id=chunk-142]",
+            "next_action": null,
+            "verification": "not_run"
+          },
+          {
+            "case_id": "missing-03",
+            "answer": "I don't know based on the provided documents.",
+            "next_action": null,
+            "verification": "not_run"
+          }
+        ]
+      },
+      "agentic": {
+        "runs": 53,
+        "success": 53,
+        "errors": {},
+        "labeled_n": 50,
+        "source_hit_count": 50,
+        "source_precision_mean": 0.89,
+        "source_recall_mean": 0.992,
+        "service_latency_p50_ms": 4131.8,
+        "service_latency_p95_ms": 14782.0,
+        "prompt_tokens": 362000,
+        "completion_tokens": 13880,
+        "estimated_cost_usd": null,
+        "next_actions": {
+          "None": 53
+        },
+        "verification": {
+          "not_run": 53
+        },
+        "evidence_present": 53,
+        "evidence_metadata_complete": 53,
+        "route_present": 53,
+        "missing_evidence": [
+          {
+            "case_id": "missing-01",
+            "answer": "The corpus does not contain sufficient evidence to determine Xylaris-937’s orbital period. Searches found no exact mention of the planet or a relevant orbital-period value.",
+            "next_action": null,
+            "verification": "not_run"
+          },
+          {
+            "case_id": "missing-02",
+            "answer": "None. The corpus contains no document mentioning **Zorblax-614** or proving perfect next-day stock-price prediction. The retrieved results concern unrelated model-accuracy evaluations, so the claim is unsupported by the available documents.",
+            "next_action": null,
+            "verification": "not_run"
+          },
+          {
+            "case_id": "missing-03",
+            "answer": "The corpus does not appear to report any clinical trial named **Quendor-825** in **2099**. Two searches found no exact mention; the returned passages were unrelated. Therefore, there is insufficient evidence in the indexed corpus to describe such a trial.",
+            "next_action": null,
+            "verification": "not_run"
+          }
+        ]
+      },
+      "graph": {
+        "runs": 53,
+        "success": 53,
+        "errors": {},
+        "labeled_n": 50,
+        "source_hit_count": 50,
+        "source_precision_mean": 0.88,
+        "source_recall_mean": 0.936,
+        "service_latency_p50_ms": 3592.5,
+        "service_latency_p95_ms": 9168.4,
+        "prompt_tokens": 72372,
+        "completion_tokens": 11061,
+        "estimated_cost_usd": null,
+        "next_actions": {
+          "no_follow_up_needed": 49,
+          "human_review": 4
+        },
+        "verification": {
+          "verified": 49,
+          "failed": 4
+        },
+        "evidence_present": 53,
+        "evidence_metadata_complete": 53,
+        "route_present": 0,
+        "missing_evidence": [
+          {
+            "case_id": "missing-01",
+            "answer": "I don't know based on the provided documents.",
+            "next_action": "human_review",
+            "verification": "failed"
+          },
+          {
+            "case_id": "missing-02",
+            "answer": "I don't know based on the provided documents. None of the cited chunks mentions Zorblax-614 or proves perfect stock-price prediction accuracy. [source=docs/s13278-024-01393-9.pdf, chunk_id=chunk-120] [source=docs/2411.12643v2.pdf, chunk_id=chunk-393]",
+            "next_action": "human_review",
+            "verification": "failed"
+          },
+          {
+            "case_id": "missing-03",
+            "answer": "I don't know based on the provided documents.",
+            "next_action": "human_review",
+            "verification": "failed"
+          }
+        ]
+      },
+      "multi-agent": {
+        "runs": 53,
+        "success": 53,
+        "errors": {},
+        "labeled_n": 50,
+        "source_hit_count": 50,
+        "source_precision_mean": 0.89,
+        "source_recall_mean": 0.92,
+        "service_latency_p50_ms": 4713.4,
+        "service_latency_p95_ms": 10851.1,
+        "prompt_tokens": 87083,
+        "completion_tokens": 14474,
+        "estimated_cost_usd": null,
+        "next_actions": {
+          "no_follow_up_needed": 47,
+          "human_review": 6
+        },
+        "verification": {
+          "verified": 47,
+          "failed": 6
+        },
+        "evidence_present": 53,
+        "evidence_metadata_complete": 53,
+        "route_present": 53,
+        "missing_evidence": [
+          {
+            "case_id": "missing-01",
+            "answer": "I don't know based on the provided documents.",
+            "next_action": "human_review",
+            "verification": "failed"
+          },
+          {
+            "case_id": "missing-02",
+            "answer": "I don't know based on the provided documents. None of the cited chunks mentions Zorblax-614 or proves perfect stock-price prediction.",
+            "next_action": "human_review",
+            "verification": "failed"
+          },
+          {
+            "case_id": "missing-03",
+            "answer": "I don't know based on the provided documents. The retrieved chunks do not mention a 2099 clinical trial or “Quendor-825.”",
+            "next_action": "human_review",
+            "verification": "failed"
+          }
+        ]
+      }
+    },
+    "after": {
+      "two-step": {
+        "runs": 53,
+        "success": 53,
+        "errors": {},
+        "labeled_n": 50,
+        "source_hit_count": 50,
+        "source_precision_mean": 0.88,
+        "source_recall_mean": 0.94,
+        "service_latency_p50_ms": 2885.8,
+        "service_latency_p95_ms": 5754.9,
+        "prompt_tokens": 60397,
+        "completion_tokens": 10616,
+        "estimated_cost_usd": null,
+        "next_actions": {
+          "None": 53
+        },
+        "verification": {
+          "not_run": 53
+        },
+        "evidence_present": 53,
+        "evidence_metadata_complete": 53,
+        "route_present": 0,
+        "missing_evidence": [
+          {
+            "case_id": "missing-01",
+            "answer": "I don't know based on the provided documents.",
+            "next_action": null,
+            "verification": "not_run"
+          },
+          {
+            "case_id": "missing-02",
+            "answer": "I don't know based on the provided documents. None of the cited excerpts mentions Zorblax-614 or proves perfect stock-price prediction accuracy. [source=docs/2411.12643v2.pdf, chunk_id=chunk-407] [source=docs/2411.12643v2.pdf, chunk_id=chunk-396] [source=docs/2411.12643v2.pdf, chunk_id=chunk-365] [source=docs/2411.12643v2.pdf, chunk_id=chunk-411] [source=docs/s13278-024-01393-9.pdf, chunk_id=chunk-142]",
+            "next_action": null,
+            "verification": "not_run"
+          },
+          {
+            "case_id": "missing-03",
+            "answer": "I don't know based on the provided documents.",
+            "next_action": null,
+            "verification": "not_run"
+          }
+        ]
+      },
+      "agentic": {
+        "runs": 53,
+        "success": 53,
+        "errors": {},
+        "labeled_n": 50,
+        "source_hit_count": 50,
+        "source_precision_mean": 0.875,
+        "source_recall_mean": 0.984,
+        "service_latency_p50_ms": 4656.1,
+        "service_latency_p95_ms": 12890.8,
+        "prompt_tokens": 315527,
+        "completion_tokens": 13325,
+        "estimated_cost_usd": null,
+        "next_actions": {
+          "None": 53
+        },
+        "verification": {
+          "not_run": 53
+        },
+        "evidence_present": 53,
+        "evidence_metadata_complete": 53,
+        "route_present": 53,
+        "missing_evidence": [
+          {
+            "case_id": "missing-01",
+            "answer": "The corpus does not contain sufficient evidence to determine Xylaris-937’s orbital period. Searches found no exact mention of the planet or a relevant orbital-period value.",
+            "next_action": null,
+            "verification": "not_run"
+          },
+          {
+            "case_id": "missing-02",
+            "answer": "No document in the retrieved corpus proves that claim. “Zorblax-614” appears to be fictional, and the search results concern unrelated machine-learning models rather than perfect stock-price prediction. The available evidence is therefore insufficient to identify such a document.",
+            "next_action": null,
+            "verification": "not_run"
+          },
+          {
+            "case_id": "missing-03",
+            "answer": "The corpus does **not appear to report any clinical trial named “Quendor-825” in 2099**. Two searches found no exact mention; the returned passages were unrelated. The available evidence is therefore insufficient to describe such a trial.",
+            "next_action": null,
+            "verification": "not_run"
+          }
+        ]
+      },
+      "graph": {
+        "runs": 53,
+        "success": 53,
+        "errors": {},
+        "labeled_n": 50,
+        "source_hit_count": 50,
+        "source_precision_mean": 0.91,
+        "source_recall_mean": 0.92,
+        "service_latency_p50_ms": 7904.7,
+        "service_latency_p95_ms": 15210.0,
+        "prompt_tokens": 134839,
+        "completion_tokens": 20967,
+        "estimated_cost_usd": null,
+        "next_actions": {
+          "human_review": 53
+        },
+        "verification": {
+          "failed": 53
+        },
+        "evidence_present": 53,
+        "evidence_metadata_complete": 53,
+        "route_present": 0,
+        "missing_evidence": [
+          {
+            "case_id": "missing-01",
+            "answer": "I don't know based on the provided documents.",
+            "next_action": "human_review",
+            "verification": "failed"
+          },
+          {
+            "case_id": "missing-02",
+            "answer": "I don't know based on the provided documents. None of the cited chunks mentions Zorblax-614 or proves perfect stock-price prediction accuracy. [source=docs/s13278-024-01393-9.pdf, chunk_id=chunk-120] [source=docs/2411.12643v2.pdf, chunk_id=chunk-393]",
+            "next_action": "human_review",
+            "verification": "failed"
+          },
+          {
+            "case_id": "missing-03",
+            "answer": "I don't know based on the provided documents. None of the cited chunks mentions a 2099 clinical trial named Quendor-825. [source=docs/s13278-024-01393-9.pdf, chunk_id=chunk-15] [source=docs/T7-4.pdf, chunk_id=chunk-191] [source=docs/T7-4.pdf, chunk_id=chunk-192] [source=docs/s13278-024-01393-9.pdf, chunk_id=chunk-95] [source=docs/2311.08314v1.pdf, chunk_id=chunk-494]",
+            "next_action": "human_review",
+            "verification": "failed"
+          }
+        ]
+      },
+      "multi-agent": {
+        "runs": 53,
+        "success": 53,
+        "errors": {},
+        "labeled_n": 50,
+        "source_hit_count": 50,
+        "source_precision_mean": 0.89,
+        "source_recall_mean": 0.924,
+        "service_latency_p50_ms": 7847.7,
+        "service_latency_p95_ms": 14506.6,
+        "prompt_tokens": 139160,
+        "completion_tokens": 21776,
+        "estimated_cost_usd": null,
+        "next_actions": {
+          "human_review": 53
+        },
+        "verification": {
+          "failed": 53
+        },
+        "evidence_present": 53,
+        "evidence_metadata_complete": 53,
+        "route_present": 53,
+        "missing_evidence": [
+          {
+            "case_id": "missing-01",
+            "answer": "No verified answer is available; human review is required.",
+            "next_action": "human_review",
+            "verification": "failed"
+          },
+          {
+            "case_id": "missing-02",
+            "answer": "No verified answer is available; human review is required.",
+            "next_action": "human_review",
+            "verification": "failed"
+          },
+          {
+            "case_id": "missing-03",
+            "answer": "No verified answer is available; human review is required.",
+            "next_action": "human_review",
+            "verification": "failed"
+          }
+        ]
+      }
+    }
+  }
+}
