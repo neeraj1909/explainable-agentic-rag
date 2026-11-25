@@ -1,0 +1,220 @@
+{
+  "dataset_sha256": "ebcc05a2d32d3d77f70836e9dc40090a96669d2a3d61fbecab9fde3ef6907ce9",
+  "cases": 66,
+  "stages": {
+    "baseline": {
+      "two-step": {
+        "runs": 66,
+        "success": 66,
+        "errors": {},
+        "labeled_n": 66,
+        "source_hit_count": 66,
+        "source_precision_mean": 0.8586,
+        "source_recall_mean": 1.0,
+        "supporting_page_hit_count": 58,
+        "quote_literal_hit_count": 47,
+        "service_latency_p50_ms": 2119.0,
+        "service_latency_p95_ms": 4893.8,
+        "chat_prompt_tokens": 82982,
+        "chat_completion_tokens": 4813,
+        "chat_uncached_cost_estimate_usd": 0.4282,
+        "next_actions": {
+          "None": 66
+        },
+        "verification": {
+          "not_run": 66
+        },
+        "evidence_present": 66,
+        "metadata_complete": 66,
+        "route_present": 0
+      },
+      "agentic": {
+        "runs": 66,
+        "success": 66,
+        "errors": {},
+        "labeled_n": 66,
+        "source_hit_count": 66,
+        "source_precision_mean": 0.7955,
+        "source_recall_mean": 1.0,
+        "supporting_page_hit_count": 63,
+        "quote_literal_hit_count": 57,
+        "service_latency_p50_ms": 4951.8,
+        "service_latency_p95_ms": 8355.6,
+        "chat_prompt_tokens": 251214,
+        "chat_completion_tokens": 8859,
+        "chat_uncached_cost_estimate_usd": 1.182,
+        "next_actions": {
+          "None": 66
+        },
+        "verification": {
+          "not_run": 66
+        },
+        "evidence_present": 66,
+        "metadata_complete": 66,
+        "route_present": 66
+      },
+      "graph": {
+        "runs": 66,
+        "success": 66,
+        "errors": {},
+        "labeled_n": 66,
+        "source_hit_count": 66,
+        "source_precision_mean": 0.8434,
+        "source_recall_mean": 1.0,
+        "supporting_page_hit_count": 59,
+        "quote_literal_hit_count": 50,
+        "service_latency_p50_ms": 2410.6,
+        "service_latency_p95_ms": 6614.2,
+        "chat_prompt_tokens": 102609,
+        "chat_completion_tokens": 6212,
+        "chat_uncached_cost_estimate_usd": 0.5347,
+        "next_actions": {
+          "no_follow_up_needed": 62,
+          "human_review": 4
+        },
+        "verification": {
+          "verified": 62,
+          "failed": 4
+        },
+        "evidence_present": 66,
+        "metadata_complete": 66,
+        "route_present": 0
+      },
+      "multi-agent": {
+        "runs": 66,
+        "success": 66,
+        "errors": {},
+        "labeled_n": 66,
+        "source_hit_count": 66,
+        "source_precision_mean": 0.8636,
+        "source_recall_mean": 1.0,
+        "supporting_page_hit_count": 58,
+        "quote_literal_hit_count": 48,
+        "service_latency_p50_ms": 2738.0,
+        "service_latency_p95_ms": 8539.1,
+        "chat_prompt_tokens": 116661,
+        "chat_completion_tokens": 7874,
+        "chat_uncached_cost_estimate_usd": 0.6241,
+        "next_actions": {
+          "no_follow_up_needed": 54,
+          "human_review": 12
+        },
+        "verification": {
+          "verified": 54,
+          "failed": 12
+        },
+        "evidence_present": 66,
+        "metadata_complete": 66,
+        "route_present": 66
+      }
+    },
+    "after": {
+      "two-step": {
+        "runs": 66,
+        "success": 66,
+        "errors": {},
+        "labeled_n": 66,
+        "source_hit_count": 66,
+        "source_precision_mean": 0.8586,
+        "source_recall_mean": 1.0,
+        "supporting_page_hit_count": 58,
+        "quote_literal_hit_count": 47,
+        "service_latency_p50_ms": 1971.1,
+        "service_latency_p95_ms": 3321.2,
+        "chat_prompt_tokens": 83054,
+        "chat_completion_tokens": 4808,
+        "chat_uncached_cost_estimate_usd": 0.4284,
+        "next_actions": {
+          "None": 66
+        },
+        "verification": {
+          "not_run": 66
+        },
+        "evidence_present": 66,
+        "metadata_complete": 66,
+        "route_present": 0
+      },
+      "agentic": {
+        "runs": 66,
+        "success": 66,
+        "errors": {},
+        "labeled_n": 66,
+        "source_hit_count": 66,
+        "source_precision_mean": 0.798,
+        "source_recall_mean": 1.0,
+        "supporting_page_hit_count": 62,
+        "quote_literal_hit_count": 56,
+        "service_latency_p50_ms": 4194.6,
+        "service_latency_p95_ms": 9797.4,
+        "chat_prompt_tokens": 268588,
+        "chat_completion_tokens": 8963,
+        "chat_uncached_cost_estimate_usd": 1.2536,
+        "next_actions": {
+          "None": 66
+        },
+        "verification": {
+          "not_run": 66
+        },
+        "evidence_present": 66,
+        "metadata_complete": 66,
+        "route_present": 66
+      },
+      "graph": {
+        "runs": 66,
+        "success": 66,
+        "errors": {},
+        "labeled_n": 66,
+        "source_hit_count": 66,
+        "source_precision_mean": 0.8182,
+        "source_recall_mean": 1.0,
+        "supporting_page_hit_count": 56,
+        "quote_literal_hit_count": 48,
+        "service_latency_p50_ms": 5111.8,
+        "service_latency_p95_ms": 9831.5,
+        "chat_prompt_tokens": 182869,
+        "chat_completion_tokens": 11089,
+        "chat_uncached_cost_estimate_usd": 0.9533,
+        "next_actions": {
+          "human_review": 66
+        },
+        "verification": {
+          "failed": 66
+        },
+        "evidence_present": 66,
+        "metadata_complete": 66,
+        "route_present": 0
+      },
+      "multi-agent": {
+        "runs": 66,
+        "success": 66,
+        "errors": {},
+        "labeled_n": 66,
+        "source_hit_count": 66,
+        "source_precision_mean": 0.8586,
+        "source_recall_mean": 1.0,
+        "supporting_page_hit_count": 54,
+        "quote_literal_hit_count": 44,
+        "service_latency_p50_ms": 5627.1,
+        "service_latency_p95_ms": 8824.2,
+        "chat_prompt_tokens": 188873,
+        "chat_completion_tokens": 12986,
+        "chat_uncached_cost_estimate_usd": 1.0152,
+        "next_actions": {
+          "human_review": 66
+        },
+        "verification": {
+          "failed": 66
+        },
+        "evidence_present": 66,
+        "metadata_complete": 66,
+        "route_present": 66
+      }
+    }
+  },
+  "caveats": [
+    "Questions and references were AI authored and independently AI reviewed, not human adjudicated.",
+    "Page match only establishes page presence, not entailment; quote match requires normalized literal substring in one returned chunk.",
+    "Service latency is wall-clock under concurrent shared host load; multi-agent runs were serialized at the file checkpoint boundary.",
+    "Chat cost estimate assumes all prompt tokens uncached at $4/million and output tokens at $20/million. Excludes embeddings, judge and superseded runs, and is not billing."
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "created_at_utc": "2026-11-22T10:52:11.118216+00:00",
+  "baseline_git_commit": "5974420e371a87ebeff7f68f0dfd99f6126a4720",
+  "dataset_sha256": "ebcc05a2d32d3d77f70836e9dc40090a96669d2a3d61fbecab9fde3ef6907ce9",
+  "raw_sha256": {
+    "baseline-v3.jsonl": "eefa907476e3183f702d910deb31db715c1561c4ced846000d84130e8095b8fb",
+    "after-v3.jsonl": "347f186a556fff9b123d0f9ce16128ed801cd75ff172bd55d5f0757be3390198"
+  },
+  "scripts_sha256": {
+    "real-compare-v3.py": "fc77b10a0d2a7825bc8ff5fe7264c156f9392b06daec198493fc6e46df664e72",
+    "aggregate-v3.py": "b63bc04a3e1d3e5f1ed0bffc5febd841efb942fb8cc2c0db78a22ec6faa80371"
+  },
+  "corpus_pdf_sha256": {
+    "2311.08314v1.pdf": "2a750ba510db9c96753fc251ef608d0f2f0fa67d47daf654c5646bee72240a10",
+    "2411.12643v2.pdf": "1f09d3ce1138dc8c44a4eeedfbad528d7416c032276ca53c907394d5c6f0b114",
+    "2502.03014v1.pdf": "ff4d73d661aea42648ca044bca0af4c30297d1c1d0e5b7215c83849cfd6cfb57",
+    "2507.08330v2.pdf": "bc1220e72b0e2513daee51c987fa415647b6af4ca5638a489857ab69e365b9f6",
+    "T7-4.pdf": "8e1f676f11b3ce36b2f3fce2d7ca688d1023c06dc1227fc6896e6534d770f6cf",
+    "neeraj_cv.pdf": "e5f1931fa46d28d886ac8373999b27160aa0cc348186ce391f05ae7c33ae548e",
+    "s13278-024-01393-9.pdf": "f7acea471c827ed66a77d28042e57b46ed70b692b0cb0285d9e9bb5ca6c0ebeb"
+  },
+  "runtime_snapshots": {
+    "app/config.py": {
+      "baseline_sha256": "18610fd84a0a451773c3be403322edf766b94b06b374e3a07d7e153a7cd363e7",
+      "after_sha256": "948e5eb698dafbc18dbf1b122071d6d59402035b31ab8207bc7d9017d1e587f9"
+    },
+    "app/rag/retriever.py": {
+      "baseline_sha256": "123224d13eab2e1b5139951437674e15dac53423ccdf972842519f74a068ffb5",
+      "after_sha256": "f6779bcf07a83d3e0b1a4efcb262f1c6a7852eb1866e64ff8f7e5638eb7e9ddb"
+    },
+    "app/graphs/agentic_rag_graph.py": {
+      "baseline_sha256": "9c594abb80b612aab70f980fc106897b51076068e0a2dbba4266fc7f0a8a2d01",
+      "after_sha256": "946610c638e2e6721ce1b00d75286d43f2f813262af29e3514aa185871008069"
+    },
+    "app/graphs/multi_agent_graph.py": {
+      "baseline_sha256": "7cbc53dfc70d7d9b0b20d4b840b374c06e13d7151aa0dd8008159c9ea05d0671",
+      "after_sha256": "4a6cbe2b125dedfe44e2d77d51d7c7068d5e414011607d72de7bf3768dd4dcd3"
+    },
+    "app/graphs/state.py": {
+      "baseline_sha256": "37ccaf83716a0bec5bafbe3a142517e45cfa0100ad05e80b32931acab7cb2e4f",
+      "after_sha256": "cf74f07cb1fced97632a87f0d875b1657e169279daee69d950e33ab9204994fa"
+    },
+    "app/tools/verification_tools.py": {
+      "baseline_sha256": "6073e2c43bcddf0557fb3fa7b9e9c7c0ba1988887a4a9f19f021851246c56f29",
+      "after_sha256": "13908a3bbfde62c6e11a43a30f8ffe373bf32ad776c96ddbd1bd07ba4aecdac6"
+    }
+  },
+  "uv_lock_sha256": "af7658cd171c94ff5434c37ba6d695521fb00d361477986e2240586214e86a18",
+  "installed_versions": {
+    "langgraph": "1.2.0",
+    "langchain-openai": "1.2.1",
+    "openai": "2.37.0",
+    "ragas": "0.4.3"
+  },
+  "config": {
+    "chat_model": "gpt-5.6-sol",
+    "temperature": 0,
+    "reasoning_effort": "none",
+    "streaming": false,
+    "embedding_model": "text-embedding-3-large",
+    "top_k": 5,
+    "reranker": false,
+    "max_retries": 1,
+    "workers": 4
+  },
+  "notes": [
+    "Both frozen snapshots ran with identical direct ChatOpenAI injection, OPENAI embedding settings, and process-local RAG_TOP_K=5.",
+    "Source labels and references AI-authored and independently AI-reviewed, not human adjudicated.",
+    "Indexes were built independently from identical PDFs."
+  ]
+}
