@@ -1,0 +1,10 @@
+{
+  "responses_sha256": "bdfa73991cc16a3f90d2a1ed5a2c5ac60766f40ed1d688bbdce0c4af311097eb",
+  "references_sha256": "23bf417a107866f2421ebc02a91a0116d3340ef18f85868c26f1cfa5f357b387",
+  "chat_model": "gpt-5.6-sol",
+  "embedding_model": "text-embedding-3-large",
+  "expected_cases": 66,
+  "stage": "ragas",
+  "ragas_version": "0.4.3",
+  "custom_labels_sha256": "96757a5adfd25927ed99e55d1ca22d9c9d6e99b66a8277a3350e2261aa454aaa"
+}
