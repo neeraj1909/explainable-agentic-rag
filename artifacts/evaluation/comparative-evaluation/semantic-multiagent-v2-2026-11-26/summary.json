@@ -1,0 +1,60 @@
+{
+  "case_count": 66,
+  "success": 66,
+  "drafts": 66,
+  "next_actions": {
+    "human_review": 66
+  },
+  "semantic_verdicts": {
+    "supported": 57,
+    "requires_review": 9
+  },
+  "custom": {
+    "correctness": {
+      "complete": 52,
+      "not_applicable": 7,
+      "partial": 6,
+      "incorrect": 1
+    },
+    "answer_relevance": {
+      "relevant": 59,
+      "not_applicable": 7
+    },
+    "citations": {
+      "valid": 52,
+      "not_applicable": 7,
+      "invalid": 2,
+      "mixed": 5
+    },
+    "context_precision_macro": 0.3727,
+    "reference_claim_recall_macro": 0.8144,
+    "faithfulness_macro": 0.939
+  },
+  "ragas": {
+    "context_precision": {
+      "mean": 0.6207,
+      "n": 66
+    },
+    "context_recall": {
+      "mean": 0.803,
+      "n": 66
+    },
+    "faithfulness": {
+      "mean": 0.7381,
+      "n": 59
+    },
+    "factual_correctness": {
+      "mean": 0.2119,
+      "n": 59
+    },
+    "answer_relevancy": {
+      "mean": 0.7945,
+      "n": 59
+    }
+  },
+  "usage_note": "Callback usage excludes embedding/indexing; Ragas usage and billing not captured.",
+  "limitations": [
+    "Semantic verdicts and judges are model assessments, not human approval.",
+    "Old post-guardrail baseline withheld drafts, so no paired draft-quality improvement is measurable."
+  ]
+}
