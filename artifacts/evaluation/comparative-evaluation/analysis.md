@@ -1,106 +1,118 @@
-# Comparative evaluation analysis
+# Evaluation analysis: Explainable Agentic RAG
 
-This analysis records how the evaluation dataset was made, what was reviewed, how the four workflows were measured, and what the results do and do not establish. The full experiment history and case-level examples are in [report.md](report.md). It distinguishes the earlier **custom OpenAI judge evaluation** from the later Ragas library evaluation of the same retained responses.
+This document explains how we created and reviewed the questions, ran the system, measured its responses, investigated failures, and evaluated the updated multi-agent workflow. The measurements describe this project's research corpus and sample; they are not production accuracy guarantees. The [experiment report](report.md) preserves the longer experiment history and case-level observations.
 
-## Executive findings
+## Start here: what the system does
 
-On 66 questions, each of the four modes returned a recorded result, for 264 system runs. A separate judge then completed 264/264 comparisons against the reviewed references. In this sample, agentic RAG had the highest judged reference-claim recall (97.0%) and the most complete answers (62/66), but a lower proportion of its returned chunks were judged useful (34.9%). Its evidence can contain chunks from multiple retrieval calls, so its retrieved sets are not directly equivalent to the other modes' fixed five chunks.
+**Retrieval-augmented generation (RAG)** answers a question by first searching a collection of documents, then giving the retrieved text to a language model to help it answer. A **chunk** is a small piece of a document returned by the search. A chunk's source and PDF page help the reader locate the evidence behind an answer.
 
-The multi-agent graph is implemented and was measured, but **withheld all 66 answers** under the default verification and review policy. It retrieved supporting material for many cases, but its answer correctness and faithfulness cannot be measured from a withheld answer. The graph mode exposed review-pending drafts; these are not approved answers. These findings do not establish a general winner: this is a small, correlated dataset, the AI judge shares the generator model, and generated answers were not independently human-rated.
+This project compares four ways to run that process:
 
-## Dataset and review
-
-The first real-model comparison used 53 prompts: five templated variations for each of ten original curated topics, plus three missing-evidence questions. Because the variants were correlated, a later evaluation set was built with **66 distinct questions** over six research PDFs. AI authors created each question, reference answer, expected document, zero-based PDF page, and supporting excerpt. A separate AI reviewer checked the questions against the identified source pages; four reference or page issues were corrected. The [AI review records](raw/cases-v3-ai-review.jsonl) and [dataset](cases-v3-distinct.jsonl) are available for inspection. The dataset SHA-256 is `ebcc05a2d32d3d77f70836e9dc40090a96669d2a3d61fbecab9fde3ef6907ce9`.
-
-Neeraj subsequently reported reviewing **all 66 questions and reference answers**, finding no issues. The [human-review sheet](human-review-cases-v3.csv) records his accepted verdicts, no corrections, and review date. His review did not rate the generated answers, individual retrieved-chunk relevance, judge-extracted claims, or citation support. This distinction matters: a human-reviewed reference does not make an AI judge's scores human ratings.
-
-Each case labels one source PDF. The 66 questions cover only **31 distinct labeled source-page pairs** across six PDFs, and some share passages. Labels are not an exhaustive list of every relevant chunk or document. The corpus also contained a CV; two chunks from it appeared in the November 26 returned evidence. Results therefore characterize this corpus and question set, not a representative production workload.
-
-## Workflows and protocol
-
-| Mode | Behavior evaluated |
+| Workflow | How it handles a question |
 |---|---|
-| Two-step | Retrieve evidence and generate an answer in a fixed sequence. |
-| Agentic | Use an agent and retrieval tools; multiple calls can contribute evidence. |
-| Graph | Run a stateful workflow with retrieval, verification, and review routing. |
-| Multi-agent | Route among planner, retriever, explainer, and verifier roles in a shared LangGraph state machine. |
+| Two-step | Searches once, then generates an answer from the returned chunks. |
+| Agentic | Lets a model decide when to use the search tool; it may search more than once. |
+| Graph | Runs retrieval, answer generation, verification, and review as steps in a stateful workflow. |
+| Multi-agent | Routes work among planner, retriever, explainer, and verifier roles in a shared workflow. These are workflow roles, not separate deployed services. |
 
-The November 26 project-local rerun evaluated the same 66 questions once per mode. Generation used OpenAI `gpt-5.6-sol` at temperature zero and `text-embedding-3-large`; retrieval used top-k 5 and no reranker. The agentic mode can call retrieval more than once and returned 5–15 chunks across calls; the other modes returned five. All 264 calls completed without recorded exceptions. The [per-run responses and evidence](raw/run-2026-11-26/results.jsonl), [run summary](raw/run-2026-11-26/summary.json), and earlier [provenance](provenance-v3.json) preserve the details. The November 22 before/after experiment and the November 26 rerun are distinct observations; elapsed time and runtime conditions do not support a causal comparison between those dates.
+The project calls itself **explainable** because it returns evidence details and, for workflows that provide it, a history of routing decisions. These records help someone inspect what the system did. They do not by themselves prove that an answer is correct or that every claim is supported.
 
-A later custom judge pass used the stored outputs and human-reviewed reference CSV; it did not rerun retrieval or generation. The judge was the same `gpt-5.6-sol` model used for generation, so its assessments are not independent of the generator. The [exact prompt](raw/metric-eval-2026-11-26/prompt.txt), [per-case judgments](raw/metric-eval-2026-11-26/judgments.jsonl), [provenance](raw/metric-eval-2026-11-26/provenance.json), and [aggregate](raw/metric-eval-2026-11-26/summary.json) are retained. Two failed attempts were retained and retried; all 264 case/mode pairs have a successful judgment.
+## What we found
 
-## Measures and interpretation
+- In the historical four-mode run, the multi-agent workflow processed all 66 questions but withheld every final answer. Its drafts were not saved, so their answer quality could not be scored. That is why the historical tables show **N/A**, meaning *no answer was available to score*, not a score of zero.
+- After the workflow was updated to retain an explicitly **unapproved draft**, a separate multi-agent run produced 66 drafts. A model assessed 57 as supported and nine as requiring further review. All 66 final answers remained withheld for human approval.
+- An AI judge rated the new drafts as 52 complete, six partial, one incorrect, and seven abstentions. An **abstention** is a response that does not provide a substantive answer. These are model judgments of drafts, not human ratings or approved answers.
+- The 66 questions cover a small set of papers and some share source passages. The model that judged the answers belongs to the same model family as the generator. The results therefore do not establish a general winner.
 
-The following are custom metrics calculated from AI judgments, except supporting-page hit and service latency:
+## How the dataset was created and reviewed
 
-- **Context relevance:** whether the judge finds any returned chunk useful for answering the question, reported as cases out of 66.
-- **Context precision:** per case, the fraction of returned chunks judged useful, averaged across cases. This is **unranked** and is not Ragas' rank-sensitive context precision.
-- **Reference-claim recall:** per case, the fraction of claims extracted from the reference that the judge finds supported by at least one returned chunk, averaged across cases. It is not exhaustive recall over all relevant documents.
-- **Supporting-page hit:** whether returned evidence includes the case's labeled source and zero-based PDF page. A matching page does not prove answer support.
-- **Answer correctness:** judge-rated complete, partial, or incorrect compared with the reference, with full abstentions counted separately.
-- **Answer relevance:** whether a substantive answer addresses the question, regardless of whether the answer is true.
-- **Faithfulness:** per answered case, the fraction of extracted answer claims the judge finds supported by returned evidence, averaged over answered cases. Full abstentions have no answer-faithfulness score.
-- **Citation support:** whether explicit answer citations resolve to returned source/page/chunk identifiers and support their attached claims.
-- **Explainability signals:** presence of source/page/chunk metadata, route history and review status. Presence is a traceability proxy; the judge did not grade explanation or routing faithfulness.
-- **Latency and usage:** service latency excludes index construction and is measured on a shared concurrently loaded machine. Captured model token usage is not an actual billed cost.
+The first comparison used 53 prompts: five variations of each of ten original topics, plus three questions designed to test missing evidence. Because questions derived from the same topic are related rather than independent, a later dataset was created with **66 distinct questions** drawn from six research PDFs.
 
-These conceptual definitions overlap with [Ragas context recall](https://docs.ragas.io/en/latest/concepts/metrics/available_metrics/context_recall/) and [faithfulness](https://docs.ragas.io/en/latest/concepts/metrics/available_metrics/faithfulness/), but this custom pass does not invoke Ragas, and its precision differs from [Ragas context precision](https://docs.ragas.io/en/latest/concepts/metrics/available_metrics/context_precision/). Scores from different judge prompts or evaluation implementations should not be presented as directly comparable.
+AI authors wrote each question, a **reference answer** (the expected answer used for comparison), the expected document, a supporting excerpt, and its PDF page. Pages are **zero-based**: page 0 is the first page of the PDF. A separate AI reviewer checked each case against its cited page, and four reference or page issues were corrected. The [dataset](cases-v3-distinct.jsonl) and [AI review records](raw/cases-v3-ai-review.jsonl) are retained.
 
-## Ragas evaluation of the retained responses
+Neeraj subsequently reported reviewing all 66 questions and reference answers and finding no issues. His accepted verdicts, reviewer name, and review date are recorded in the [human-review CSV](human-review-cases-v3.csv). This review covered the questions and reference answers; it did not rate the generated answers, decide which retrieved chunks were relevant, or validate the AI judges' verdicts.
 
-The 264 retained November 26 responses were subsequently evaluated using **Ragas 0.4.3** with `gpt-5.6-sol` as judge and `text-embedding-3-large` for answer relevancy. This was a new scoring pass, not new retrieval or generation. Its [runner](../../../app/evaluation/score_retained_ragas.py), [per-case scores](ragas-2026-11-26/scores.jsonl), [summary](ragas-2026-11-26/summary.json), and [provenance](ragas-2026-11-26/provenance.json) record the run. All **264/264 case–mode pairs** have scores. Full-abstention labels were supplied by the preceding custom judge; answer-only metrics are N/A for those cases. Each retrieval mean covers 66 cases; answer metrics cover 59, 66, 62, and 0 cases respectively.
+The 66 questions cover **31 distinct source-and-page pairs**. Each case labels one expected PDF, not every document or passage that might also be relevant. Some questions share passages, so the dataset is small and correlated. The indexed corpus also contained a CV; two of its chunks appeared in the historical November 26 retrieved evidence.
 
-| Mode | Ragas context precision | Ragas context recall | Ragas faithfulness | Ragas factual correctness | Ragas answer relevancy |
-|---|---:|---:|---:|---:|---:|
-| Two-step | 61.4% | 78.8% | 85.9% | 19.2% | 76.2% |
-| Agentic | 60.3% | 94.7% | 70.7% | 21.4% | 79.4% |
-| Graph | 64.0% | 84.1% | 85.9% | 23.2% | 76.0% |
-| Multi-agent | 57.8% | 78.0% | N/A | N/A | N/A |
+## What we ran
 
-Ragas context precision is rank-sensitive and differs from the unranked custom measure below. In agentic mode, evidence can combine multiple retrieval calls, so its saved order is not necessarily one ranked retrieval list. Reference-claim recall and Ragas recall use related ideas but distinct prompts and implementations. The graph scores apply to review-pending drafts. Multi-agent scores retrieval, but not answer quality, because the workflow withheld all 66 answers.
+The historical project-local run asked all 66 questions of each of the four workflows: **264 system runs**. It used OpenAI `gpt-5.6-sol` to generate text and `text-embedding-3-large` to represent text for search. An **embedding** is a numerical representation used to find text with similar meaning. **Top-k 5** means the retriever requested five chunks per search. No separate reranker—a component that reorders retrieved chunks—was used.
 
-**Factual-correctness calibration limitation:** 127 of 187 answered responses received zero. In a checked example (`a-01`, two-step), the answer correctly said the dataset was sampled from Twitter, matching the short reference, but Ragas assigned zero: its default claim decomposition bundled that fact with additional topic and organizer details not present in the short reference. A zero therefore cannot be taken as proof that the answer is wholly false. Ragas factual correctness is a different metric from the custom judge's complete/partial/incorrect categories, and these figures require human calibration before being used as an accuracy claim. The same-model judge and correlated, single-reviewer reference set also limit every metric. Ragas answer relevancy uses embeddings and is not proof of factual support.
+Agentic mode could make multiple search calls and returned 5–15 chunks across them; the other modes returned five chunks each. This difference matters when comparing retrieval: agentic mode had more opportunities to find evidence, but also returned more text that might not be useful. All 264 calls returned without recorded exceptions. The [historical responses](raw/run-2026-11-26/results.jsonl) and [summary](raw/run-2026-11-26/summary.json) include the evidence and timings.
 
-## Retrieval results
+We then evaluated those stored responses twice: first with a **custom OpenAI judge**, meaning a model following our own evaluation prompt, and then with **Ragas 0.4.3**, a library that implements RAG evaluation metrics. These were scoring passes over existing answers, not new system runs. The same model family was used for generation and judging, so agreement may be biased. The custom [prompt](raw/metric-eval-2026-11-26/prompt.txt), [judgments](raw/metric-eval-2026-11-26/judgments.jsonl), and Ragas [scores](ragas-2026-11-26/scores.jsonl) are available.
 
-| Mode | Any relevant context | Custom context precision | Reference-claim recall | Supporting-page hit |
-|---|---:|---:|---:|---:|
-| Two-step | 62/66 | 36.7% | 81.4% | 58/66 |
-| Agentic | 66/66 | 34.9% | 97.0% | 63/66 |
-| Graph | 63/66 | 38.5% | 84.3% | 56/66 |
-| Multi-agent | 59/66 | 35.5% | 79.5% | 52/66 |
+## How to read the metrics
 
-All four modes returned the single labeled document in every case, making document hit/recall 66/66 and a weak differentiator here. The reference-claim and relevance scores are model assessments, not human-labeled retrieval ground truth. Agentic's broader evidence pool can increase recall while bringing more irrelevant chunks; the comparison cannot isolate the effect of architecture from the different amount of evidence returned.
+The evaluators use the question, reference answer, returned chunks, and generated answer. Most labels below are made by an AI judge, not a human. A **claim** is a statement in an answer or reference that can be checked against evidence.
 
-## Generation and citations
+| Metric | What it asks | Important limit |
+|---|---|---|
+| Context relevance | Did the returned chunks contain anything useful for the question? | A useful chunk does not guarantee the answer used it correctly. |
+| Context precision | How much returned material is useful? Our custom score is the fraction of chunks judged useful; Ragas also considers their order. | The two implementations differ. Multiple agentic searches do not form one simple ranked list. |
+| Context recall | How much of the reference answer can the returned chunks support? | This checks the reference's claims, not every relevant passage in the corpus. |
+| Supporting-page hit | Was the labeled PDF page among the returned chunks? | A page match alone does not prove that a claim is supported. |
+| Answer correctness | Does the answer agree with and cover the reference? The custom judge uses complete, partial, or incorrect categories. | References can be short or incomplete, and the judge can make mistakes. |
+| Answer relevance | Does the answer address the question? | An answer can be relevant and still be false. |
+| Faithfulness | Are the answer's claims supported by the returned chunks? | This measures support in the supplied evidence, not truth in the wider world. |
+| Citation support | Do the answer's explicit source or chunk references resolve and support their associated claims? | The reported result is an AI judgment and needs human checking. |
+| Latency | How long a response took to run. **p50** is the median; **p95** is the time at or below which 95% of recorded runs fell. | The runs shared a loaded machine and excluded index construction. |
 
-| Mode | Complete / partial / incorrect / abstained | Relevant answers / answered | Faithfulness, answered cases | Valid citations / answered |
-|---|---:|---:|---:|---:|
-| Two-step | 50 / 6 / 3 / 7 | 58/59 | 96.2% (59) | 57/59 |
-| Agentic | 62 / 4 / 0 / 0 | 66/66 | 97.3% (66) | 59/66 |
-| Graph | 54 / 6 / 2 / 4 | 61/62 | 97.6% (62) | 61/62 |
-| Multi-agent | 0 / 0 / 0 / 66 | N/A | N/A (0) | N/A |
+A fully abstaining answer has no answer-quality score. We report abstentions and the number of scored answers so that withholding an answer cannot appear to improve a workflow's score. The [Ragas context-precision](https://docs.ragas.io/en/latest/concepts/metrics/available_metrics/context_precision/), [context-recall](https://docs.ragas.io/en/latest/concepts/metrics/available_metrics/context_recall/), and [faithfulness](https://docs.ragas.io/en/latest/concepts/metrics/available_metrics/faithfulness/) documentation explains the library's definitions. Our custom metrics are related concepts, not identical implementations.
 
-Complete/partial/incorrect categories and abstentions are mutually exclusive. Partially abstaining responses with substantive content count among answered cases. Answer-only metrics omit full abstentions; they must be read with the total availability and abstention counts to avoid favoring a mode that withholds answers. Citation validity is based on the AI judge's assessment and is not proof of claim-level entailment.
+## Historical results: four workflows
 
-The graph and multi-agent modes requested human review on all 66 cases. Multi-agent withheld every answer, so a score of N/A means **no answer was available to score**, not perfect faithfulness. The earlier November 26 judge considered 56/66 multi-agent abstentions inappropriate given the retrieved evidence; that is an AI opinion, not a human-verified failure count. The current lexical overlap verifier cannot independently establish semantic support, and its conservative behavior creates an availability cost. The CLI does not provide a durable approval interface; the graph can expose an unapproved draft while review is pending.
+The table below is the Ragas pass over the historical 264 responses. Retrieval metrics include 66 cases per mode. Answer metrics exclude full abstentions; graph answers were drafts pending review.
 
-## Latency, costs, and guardrail findings
+| Mode | Context precision | Context recall | Faithfulness | Factual correctness | Answer relevancy | Substantive answers |
+|---|---:|---:|---:|---:|---:|---:|
+| Two-step | 61.4% | 78.8% | 85.9% | 19.2% | 76.2% | 59/66 |
+| Agentic | 60.3% | 94.7% | 70.7% | 21.4% | 79.4% | 66/66 |
+| Graph | 64.0% | 84.1% | 85.9% | 23.2% | 76.0% | 62/66 |
+| Multi-agent | 57.8% | 78.0% | N/A | N/A | N/A | 0/66 |
 
-| Mode | Service p50 | Service p95 |
+The custom judge used different instructions and produced different measures. It rated complete / partial / incorrect / abstained answers as **50/6/3/7** for two-step, **62/4/0/0** for agentic, **54/5/3/4** for graph, and **0/0/0/66** for multi-agent. These counts cannot be compared directly to Ragas's numerical factual-correctness scores.
+
+All modes retrieved each case's single labeled document at least once. That 66/66 document hit rate is a weak distinction because the labels are incomplete and only one document is labeled per case. The labeled supporting page was returned for 58 two-step, 63 agentic, 56 graph, and 52 multi-agent cases.
+
+**Why is Ragas factual correctness low?** In one checked case, the answer correctly said that the dataset was sampled from Twitter, but Ragas scored it zero. It grouped that fact with additional details into one claim, and the short reference did not contain all those details. A zero is therefore not proof that the whole answer was false. The metric needs human calibration on this dataset before it is presented as an accuracy rate.
+
+## Guardrail failures and changes
+
+A **guardrail** is a check or rule intended to stop an unsafe or unsupported workflow outcome. Earlier targeted checks exposed three problems:
+
+1. A token-overlap verifier could treat “The treatment did not reduce mortality” as supported by “The treatment reduced mortality.” The sentences share words but contradict each other.
+2. When retrieval returned no chunks, the multi-agent workflow could repeatedly retry until a test recursion limit stopped it.
+3. A rejected or malformed human-review decision needed to prevent finalization.
+
+The changes stopped treating overlap as semantic proof, bounded the empty-retrieval path, and made invalid or rejected review decisions fail closed. **Fail closed** means that when the check cannot establish the required condition, the workflow does not release the answer. Those changes reduced false certification but also made the multi-agent mode withhold every final answer in the historical run. The [experiment report](report.md) describes the controlled before-and-after tests; those targeted probes were separate from the historical 264-response scoring pass.
+
+## New run: semantic assessment and multi-agent drafts
+
+The updated multi-agent workflow retains a separate `draft_answer` for inspection and evaluation. A **semantic verifier** uses a model to assess whether each factual claim is supported, contradicted, or insufficiently supported by the returned evidence. It records chunk identifiers for the assessment and fails closed on missing evidence, invalid identifiers, malformed model output, and provider failures. A model's assessment is advisory; it is neither human approval nor proof of truth. There is currently no durable approval interface, so the final answer remains withheld and the response requests human review.
+
+A fresh multi-agent run used the same 66 reviewed questions, `gpt-5.6-sol`, `text-embedding-3-large`, top-k 5, one retry, temperature zero, and no reranker. **Temperature zero** is a generation setting intended to reduce randomness; it does not make model outputs guaranteed or deterministic. All 66 calls returned a draft. The verifier marked **57 supported** and **nine requiring review**; all 66 final answers remained withheld. The [responses](semantic-multiagent-v2-2026-11-26/responses.jsonl), [run settings and input hashes](semantic-multiagent-v2-2026-11-26/responses-provenance.json), and [summary](semantic-multiagent-v2-2026-11-26/summary.json) record the run. A hash is a file fingerprint used to identify the exact input.
+
+Three small live probes checked a supported claim, its negated contradiction, and missing evidence. The verifier marked the supported claim as supported and did not verify the other two. These probes show the observed behavior on those examples; they are too few to measure a reliable false-accept rate. See the [probe results](semantic-multiagent-v2-2026-11-26/challenge-results.jsonl).
+
+The custom judge evaluated the **drafts**, including seven that abstained. It rated the 59 substantive drafts as **52 complete, six partial, and one incorrect**; all 59 were rated relevant. It rated 52 citations valid, five mixed, and two invalid. Mean claim faithfulness was **93.9%** among those 59 drafts. Custom context precision was **37.3%** and reference-claim recall **81.4%**, each across 66 cases. These are same-model AI assessments; the [per-case judgments](semantic-multiagent-v2-2026-11-26/custom.jsonl) are not human verdicts.
+
+Ragas then scored the same new drafts. It used the custom judge's abstention labels to exclude seven cases from answer-only metrics:
+
+| Ragas metric | Mean | Cases |
 |---|---:|---:|
-| Two-step | 2.24 s | 3.02 s |
-| Agentic | 4.09 s | 7.94 s |
-| Graph | 6.00 s | 8.68 s |
-| Multi-agent | 6.42 s | 8.33 s |
+| Context precision | 62.1% | 66 |
+| Context recall | 80.3% | 66 |
+| Faithfulness | 73.8% | 59 |
+| Factual correctness | 21.2% | 59 |
+| Answer relevancy | 79.5% | 59 |
 
-These timings were collected under concurrent shared-host load; they exclude index construction and are not isolated production benchmarks. November 26 generation recorded 737,486 input and 37,415 output tokens. The new custom judge pass recorded 442,327 input and 54,828 output tokens for successful calls; failed attempts may also have incurred usage. Embedding/indexing usage, provider billing, cached-input adjustments, and actual total costs were not captured. A callback value of zero is not evidence of free inference.
+The [per-case Ragas scores](semantic-multiagent-v2-2026-11-26/ragas.jsonl) and [scoring provenance](semantic-multiagent-v2-2026-11-26/ragas-provenance.json) are separate from the historical scores. The short-reference limitation above also applies here. The historical post-guardrail run did not retain its drafts, so we cannot calculate a paired before-and-after improvement in draft quality. The newer run was also performed separately from the historical four-mode run; differences should not be attributed solely to the workflow change.
 
-Earlier controlled tests exposed three important failure boundaries: lexical overlap accepted a contradiction, empty multi-agent retrieval could loop, and a rejected or malformed review decision needed to prevent finalization. The changed implementation treats overlap as screening rather than semantic verification, bounds empty retrieval, and rejects invalid approval. The targeted contradiction and forced-empty probes were **not rerun** as part of the November 26 scoring pass; see [report.md](report.md) for the actual historical tests and limitations.
+## Latency, usage, and limitations
 
-## Remaining work
+In the historical run, service p50 / p95 latency was **2.24 / 3.02 seconds** for two-step, **4.09 / 7.94** for agentic, **6.00 / 8.68** for graph, and **6.42 / 8.33** for multi-agent. The host was concurrently loaded, and index construction was excluded, so these are not isolated production benchmarks.
 
-1. Independently human-review a sample of generated answers and their evidence/citation judgments across all modes, including withheld responses. Measure agreement rather than assuming that the judge is correct.
-2. Improve and test the approval experience and semantic verification: preserve reviewable drafts, require explicit approval before finalization, and reassess availability without weakening evidence checks.
-3. Expand the dataset with independently reviewed missing-evidence, contradiction, and empty-retrieval cases; add exhaustive relevance labels where feasible.
-4. Reconcile actual spend against provider billing if a total cost is required. Keep future runs and their model, prompt, dataset, and scoring provenance separate.
+The historical generation callbacks recorded 737,486 input and 37,415 output tokens. A **token** is a unit of text counted by the model provider. The later custom judge recorded 442,327 input and 54,828 output tokens for successful calls; failed attempts may also have incurred usage. Embedding and index-construction usage, cached-input adjustments, and actual billed totals were not fully captured. A callback reporting zero cost does not mean the calls were free.
+
+The main remaining steps are to human-review a sample of generated answers and citation judgments; calibrate the semantic verifier against human-labeled supported, contradictory, and insufficient-evidence examples; build a durable approval flow; expand the dataset and relevance labels; and reconcile provider billing if an actual cost is needed.
