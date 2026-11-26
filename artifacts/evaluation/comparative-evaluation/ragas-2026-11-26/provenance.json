@@ -1,0 +1,10 @@
+{
+  "ragas_version": "0.4.3",
+  "judge_model": "gpt-5.6-sol",
+  "embedding_model": "text-embedding-3-large",
+  "results_sha256": "3cce9065891c8f951d1426b165c6211017cd32aed6ed4fc48acd94c8d8c318d1",
+  "human_reference_sha256": "23bf417a107866f2421ebc02a91a0116d3340ef18f85868c26f1cfa5f357b387",
+  "abstention_labels_sha256": "bb9c762aa6c5335d5d7a898dd4d94b979eae09804e9d00f435d3331e79ddd846",
+  "expected_case_mode_pairs": 264,
+  "note": "Abstentions are classified by the preceding custom judge; agentic context order can span retrieval calls."
+}

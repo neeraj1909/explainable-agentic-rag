@@ -1,0 +1,110 @@
+{
+  "successful_pairs": 264,
+  "attempt_records": 264,
+  "modes": {
+    "two-step": {
+      "cases": 66,
+      "abstentions": 7,
+      "metrics": {
+        "context_precision": {
+          "mean": 0.6143939393487584,
+          "n": 66
+        },
+        "context_recall": {
+          "mean": 0.7878787878787878,
+          "n": 66
+        },
+        "faithfulness": {
+          "mean": 0.858999192897498,
+          "n": 59
+        },
+        "factual_correctness": {
+          "mean": 0.1916949152542373,
+          "n": 59
+        },
+        "answer_relevancy": {
+          "mean": 0.7616810737952614,
+          "n": 59
+        }
+      }
+    },
+    "agentic": {
+      "cases": 66,
+      "abstentions": 0,
+      "metrics": {
+        "context_precision": {
+          "mean": 0.602578902536083,
+          "n": 66
+        },
+        "context_recall": {
+          "mean": 0.946969696969697,
+          "n": 66
+        },
+        "faithfulness": {
+          "mean": 0.706957016047925,
+          "n": 66
+        },
+        "factual_correctness": {
+          "mean": 0.21424242424242426,
+          "n": 66
+        },
+        "answer_relevancy": {
+          "mean": 0.7935094000446042,
+          "n": 66
+        }
+      }
+    },
+    "graph": {
+      "cases": 66,
+      "abstentions": 4,
+      "metrics": {
+        "context_precision": {
+          "mean": 0.6395202019756187,
+          "n": 66
+        },
+        "context_recall": {
+          "mean": 0.8409090909090909,
+          "n": 66
+        },
+        "faithfulness": {
+          "mean": 0.859005376344086,
+          "n": 62
+        },
+        "factual_correctness": {
+          "mean": 0.23241935483870968,
+          "n": 62
+        },
+        "answer_relevancy": {
+          "mean": 0.760339516351811,
+          "n": 62
+        }
+      }
+    },
+    "multi-agent": {
+      "cases": 66,
+      "abstentions": 66,
+      "metrics": {
+        "context_precision": {
+          "mean": 0.5781355218458935,
+          "n": 66
+        },
+        "context_recall": {
+          "mean": 0.7803030303030303,
+          "n": 66
+        },
+        "faithfulness": {
+          "mean": null,
+          "n": 0
+        },
+        "factual_correctness": {
+          "mean": null,
+          "n": 0
+        },
+        "answer_relevancy": {
+          "mean": null,
+          "n": 0
+        }
+      }
+    }
+  }
+}
