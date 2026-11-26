@@ -4,7 +4,11 @@ import pytest
 from langchain_core.documents import Document
 from langgraph.checkpoint.memory import InMemorySaver
 
+from app.contracts import ProgressEvent, RAGMode, RAGRequest, RAGResponse
 from app.graphs import agentic_rag_graph, multi_agent_graph
+from app.rag.mode_adapters import MultiAgentModeAdapter, response_from_graph_final
+from app.schemas import NextAction
+from app.services.rag_service import RunContext
 
 
 class FakeRetriever:
@@ -114,8 +118,17 @@ def test_multi_agent_graph_runs_with_injected_nodes_only(monkeypatch) -> None:
         {"configurable": {"thread_id": "multi-test"}},
     )
 
-    assert result["final"]["answer"] == "Grounded answer."
-    assert result["final"]["verified"] is True
+    # Even a positive machine assessment cannot approve the final answer.
+    assert result["final"]["answer"] != "Grounded answer."
+    assert result["final"]["draft_answer"] == "Grounded answer."
+    assert result["final"]["verified"] is False
+    assert result["final"]["verification_verdict"] == "faithful"
+    assert result["final"]["needs_human_review"] is True
+    response = response_from_graph_final(result["final"], mode=RAGMode.multi_agent)
+    assert response.answer != response.draft_answer
+    assert response.draft_answer == "Grounded answer."
+    assert response.next_action is NextAction.human_review
+    assert response.verification.verified is False
     assert result["final"]["route_history"]
     assert result["final"]["sources"][0]["content"] == "Grounded answer evidence."
     assert result["final"]["sources"][0]["retriever_rank"] == 1
@@ -157,6 +170,166 @@ def test_multi_agent_empty_retrieval_stops_within_retry_budget() -> None:
     assert retriever.calls == 3
     assert result["final"]["needs_human_review"] is True
     assert "fabricated answer" not in result["final"]["answer"]
+    assert result["final"]["draft_answer"] is None
+
+
+def test_multi_agent_verifier_failure_is_fail_closed() -> None:
+    def failing_verifier(**kwargs):
+        raise RuntimeError("provider failed")
+
+    result = multi_agent_graph.VerifierAgent(verifier=failing_verifier)(
+        {"answer": "Draft.", "context": "Evidence.", "docs": FakeRetriever().invoke("")}
+    )
+
+    assert result["verified"] is False
+    assert result["verification_verdict"] == "assessment_unavailable"
+    assert result["verification_method"] == "verification_error"
+
+
+def test_duplicate_unsupported_claims_cannot_break_canonical_response() -> None:
+    def verifier(**kwargs):
+        return json.dumps(
+            {
+                "verified": False,
+                "faithfulness_score": 0,
+                "unsupported_claims": ["Unsupported claim.", " Unsupported claim. "],
+            }
+        )
+
+    nodes = multi_agent_graph.build_multi_agent_graph_nodes(
+        retriever=FakeRetriever(),
+        query_chain=FakeChain("query"),
+        answer_chain=FakeChain("Draft answer."),
+        verifier=verifier,
+    )
+    graph = multi_agent_graph.build_multi_agent_rag_graph(
+        nodes=nodes, checkpointer=InMemorySaver()
+    )
+    result = graph.invoke(
+        {"question": "What is known?", "retry_count": 0, "max_retries": 0},
+        {"configurable": {"thread_id": "duplicate-claims"}},
+    )
+
+    response = response_from_graph_final(result["final"], mode=RAGMode.multi_agent)
+    assert response.verification.unsupported_claims == ["Unsupported claim."]
+    assert response.verification.verified is False
+    assert response.draft_answer == "Draft answer."
+    assert response.next_action is NextAction.human_review
+
+
+def test_conflicting_duplicate_chunk_ids_cannot_be_assessed_or_approved() -> None:
+    class ConflictingRetriever:
+        def invoke(self, query):
+            return [
+                Document(
+                    page_content="The treatment reduced mortality.",
+                    metadata={"source": "a.pdf", "page": 0, "chunk_id": "chunk-1"},
+                ),
+                Document(
+                    page_content="The treatment did not reduce mortality.",
+                    metadata={"source": "b.pdf", "page": 1, "chunk_id": "chunk-1"},
+                ),
+            ]
+
+    calls = []
+
+    def verifier(*, answer, evidence, threshold, evidence_chunk_ids):
+        calls.append(evidence_chunk_ids)
+        return fake_verifier(answer=answer, evidence=evidence, threshold=threshold)
+
+    nodes = multi_agent_graph.build_multi_agent_graph_nodes(
+        retriever=ConflictingRetriever(),
+        query_chain=FakeChain("query"),
+        answer_chain=FakeChain("The treatment reduced mortality."),
+        verifier=verifier,
+    )
+    graph = multi_agent_graph.build_multi_agent_rag_graph(
+        nodes=nodes, checkpointer=InMemorySaver()
+    )
+    result = graph.invoke(
+        {"question": "What happened?", "retry_count": 0, "max_retries": 0},
+        {"configurable": {"thread_id": "duplicate-evidence"}},
+    )
+    final = result["final"]
+    assert calls == []
+    assert final["draft_answer"] == "The treatment reduced mortality."
+    assert final["verified"] is False
+    assert final["verification_verdict"] == "duplicate_evidence_identifiers"
+    response = response_from_graph_final(final, mode=RAGMode.multi_agent)
+    assert response.next_action is NextAction.human_review
+    assert response.verification.verified is False
+
+
+def test_multi_agent_retry_clears_stale_assessment_after_empty_retrieval() -> None:
+    class FirstOnlyRetriever:
+        def __init__(self):
+            self.calls = 0
+
+        def invoke(self, query):
+            self.calls += 1
+            return FakeRetriever().invoke(query) if self.calls == 1 else []
+
+    def rejected_verifier(**kwargs):
+        return json.dumps(
+            {
+                "verified": False,
+                "faithfulness_score": 0.5,
+                "unsupported_claims": ["Earlier unsupported claim."],
+                "method": "semantic_claim_assessment",
+                "verdict": "requires_review",
+                "claims": [{"claim": "Earlier unsupported claim."}],
+            }
+        )
+
+    nodes = multi_agent_graph.build_multi_agent_graph_nodes(
+        retriever=FirstOnlyRetriever(),
+        query_chain=FakeChain("new query"),
+        answer_chain=FakeChain("Earlier draft."),
+        verifier=rejected_verifier,
+    )
+    graph = multi_agent_graph.build_multi_agent_rag_graph(
+        nodes=nodes, checkpointer=InMemorySaver()
+    )
+    result = graph.invoke(
+        {"question": "What is known?", "retry_count": 0, "max_retries": 1},
+        {"configurable": {"thread_id": "retry-empty"}},
+    )
+
+    final = result["final"]
+    assert final["draft_answer"] is None
+    assert final["faithfulness_score"] is None
+    assert final["unsupported_claims"] == []
+    assert final["verification_method"] is None
+    assert final["verification_verdict"] is None
+    assert final["verification_claims"] == []
+    response = response_from_graph_final(final, mode=RAGMode.multi_agent)
+    assert response.verification.score is None
+    assert response.verification.claims == []
+    assert response.next_action is NextAction.human_review
+
+
+def test_multi_agent_stream_distinguishes_model_assessment_from_approval() -> None:
+    nodes = multi_agent_graph.build_multi_agent_graph_nodes(
+        retriever=FakeRetriever(),
+        query_chain=FakeChain("query"),
+        answer_chain=FakeChain("Draft answer."),
+        verifier=fake_verifier,
+    )
+    adapter = MultiAgentModeAdapter(
+        multi_agent_graph.build_multi_agent_rag_graph(
+            nodes=nodes, checkpointer=InMemorySaver()
+        )
+    )
+    request = RAGRequest(query="What is known?", mode=RAGMode.multi_agent)
+    items = list(adapter.stream(request, RunContext(run_id="stream-test")))
+    progress = [item for item in items if isinstance(item, ProgressEvent)]
+
+    assert any(item.decision == "assessment_supported" for item in progress)
+    assert all(item.verified is not True for item in progress)
+    assert any("human review" in (item.reason or "").lower() for item in progress)
+    assert isinstance(items[-1], RAGResponse)
+    assert items[-1].draft_answer == "Draft answer."
+    assert items[-1].next_action is NextAction.human_review
 
 
 @pytest.mark.parametrize(

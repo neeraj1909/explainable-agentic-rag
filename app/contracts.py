@@ -139,10 +139,11 @@ class VerificationSummary(StrictContractModel):
     verified: bool = False
     score: float | None = Field(default=None, ge=0.0, le=1.0, allow_inf_nan=False)
     method: str | None = None
+    semantic_verdict: str | None = None
     claims: list[ClaimVerification] = Field(default_factory=list)
     unsupported_claims: list[str] = Field(default_factory=list)
 
-    @field_validator("method")
+    @field_validator("method", "semantic_verdict")
     @classmethod
     def normalize_optional_method(cls, value: str | None) -> str | None:
         return _optional_text(value)
@@ -261,6 +262,8 @@ class RAGResponse(StrictContractModel):
     schema_version: Literal["1.0"] = CONTRACT_SCHEMA_VERSION
     mode: RAGMode
     answer: str
+    # Separately labeled material awaiting human approval; never a final answer.
+    draft_answer: str | None = None
     explanation: str | None = None
     evidence: list[EvidenceChunk] = Field(default_factory=list)
     verification: VerificationSummary = Field(default_factory=VerificationSummary)
@@ -279,6 +282,7 @@ class RAGResponse(StrictContractModel):
         return _require_text(value, field_name="answer")
 
     @field_validator(
+        "draft_answer",
         "explanation",
         "run_id",
         "trace_id",
@@ -291,6 +295,15 @@ class RAGResponse(StrictContractModel):
 
     @model_validator(mode="after")
     def validate_evidence_links(self) -> Self:
+        if self.draft_answer is not None and (
+            self.mode is not RAGMode.multi_agent
+            or self.next_action is not NextAction.human_review
+            or self.verification.verified
+        ):
+            raise ValueError(
+                "a draft answer must be an unverified multi-agent response "
+                "awaiting human review"
+            )
         chunk_ids = [chunk.chunk_id for chunk in self.evidence]
         if len(chunk_ids) != len(set(chunk_ids)):
             raise ValueError("response evidence chunk identifiers must be unique")

@@ -345,6 +345,39 @@ def test_graph_modes_stream_canonical_progress_then_response(mode: RAGMode) -> N
     assert items[-1].mode is mode
 
 
+def test_multi_agent_draft_is_separate_from_final_for_invoke_and_stream() -> None:
+    final = {
+        **multi_agent_final(),
+        "answer": "No approved answer is available; human review is required.",
+        "draft_answer": "Draft answer awaiting review.",
+        "verified": False,
+        "needs_human_review": True,
+        "verification_method": "semantic_claim_assessment",
+        "verification_verdict": "supported",
+        "verification_claims": [
+            {
+                "claim": "Evidence supports the draft.",
+                "status": "supported",
+                "evidence_chunk_ids": ["chunk-1"],
+            }
+        ],
+    }
+    adapter = MultiAgentModeAdapter(FakeGraph(final))
+    request = RAGRequest(query="Review this draft.", mode=RAGMode.multi_agent)
+
+    response = adapter.answer(request, fixed_context(request))
+    streamed = list(adapter.stream(request, fixed_context(request)))[-1]
+
+    for item in (response, streamed):
+        assert isinstance(item, RAGResponse)
+        assert item.answer != item.draft_answer
+        assert item.draft_answer == "Draft answer awaiting review."
+        assert item.next_action is NextAction.human_review
+        assert item.verification.verified is False
+        assert item.verification.semantic_verdict == "supported"
+        assert item.verification.claims[0].evidence_chunk_ids == ["chunk-1"]
+
+
 def test_single_graph_interrupt_returns_review_response_instead_of_crashing() -> None:
     adapter = GraphModeAdapter(FakeInterruptedGraph())
 

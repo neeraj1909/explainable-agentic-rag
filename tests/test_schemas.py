@@ -248,6 +248,18 @@ def test_contract_rejects_unknown_schema_version():
         RAGResponse.model_validate(payload)
 
 
+def test_draft_cannot_be_present_without_pending_multi_agent_review():
+    with pytest.raises(ValidationError, match="draft answer"):
+        RAGResponse(mode=RAGMode.multi_agent, answer="Answer", draft_answer="Draft")
+    with pytest.raises(ValidationError, match="draft answer"):
+        RAGResponse(
+            mode=RAGMode.two_step,
+            answer="Answer",
+            draft_answer="Draft",
+            next_action=NextAction.human_review,
+        )
+
+
 def test_agent_response_adapter_preserves_legacy_json_and_maps_explicitly():
     legacy_payload = {
         "answer": "The retrieved paper supports the answer.",

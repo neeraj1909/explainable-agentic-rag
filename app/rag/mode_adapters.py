@@ -375,6 +375,7 @@ def response_from_graph_final(
     return RAGResponse(
         mode=mode,
         answer=_require_answer(final.get("answer")),
+        draft_answer=_optional_text(final.get("draft_answer")),
         explanation=_optional_text(final.get("explanation")),
         evidence=evidence,
         verification=verification,
@@ -417,21 +418,64 @@ def _verification_from_graph(
     else:
         status = VerificationStatus.not_run
 
-    claims = [
-        ClaimVerification(
-            claim_id=_stable_claim_id(claim),
-            claim=claim,
-            status=ClaimStatus.unsupported,
-            reason="The graph verifier marked this claim as unsupported.",
+    claims = []
+    known_ids = {chunk.chunk_id for chunk in evidence}
+    for item in final.get("verification_claims") or []:
+        if not isinstance(item, Mapping):
+            continue
+        claim = _optional_text(item.get("claim"))
+        raw_status = item.get("status")
+        ids = item.get("evidence_chunk_ids")
+        if (
+            claim is None
+            or raw_status not in {"supported", "contradicted", "insufficient"}
+            or not isinstance(ids, list)
+            or any(
+                not isinstance(value, str) or value not in known_ids for value in ids
+            )
+            or (raw_status == "supported" and not ids)
+        ):
+            continue
+        claims.append(
+            ClaimVerification(
+                claim_id=_stable_claim_id(claim),
+                claim=claim,
+                status={
+                    "supported": ClaimStatus.supported,
+                    "contradicted": ClaimStatus.unsupported,
+                    "insufficient": ClaimStatus.insufficient_evidence,
+                }[raw_status],
+                evidence_chunk_ids=list(dict.fromkeys(ids)),
+                reason=f"The semantic model assessed this claim as {raw_status}.",
+            )
         )
-        for claim in unsupported_claims
-    ]
+    if not claims:
+        claims = [
+            ClaimVerification(
+                claim_id=_stable_claim_id(claim),
+                claim=claim,
+                status=ClaimStatus.unsupported,
+                reason="The graph verifier marked this claim as unsupported.",
+            )
+            for claim in unsupported_claims
+        ]
+    if (
+        not verified
+        and final.get("verification_verdict") == "supported"
+        and final.get("verification_method") == "semantic_claim_assessment"
+        and claims
+        and all(claim.status is ClaimStatus.supported for claim in claims)
+        and not unsupported_claims
+    ):
+        # A model assessment is advisory while human approval remains pending.
+        status = VerificationStatus.partially_verified
     return VerificationSummary(
         status=status,
         verified=verified,
         score=score,
         method=_optional_text(final.get("verification_method"))
         or ("token_overlap_stub" if score is not None else None),
+        semantic_verdict=_optional_text(final.get("verification_verdict")),
         claims=claims,
         unsupported_claims=unsupported_claims,
     )
@@ -469,8 +513,12 @@ def _stream_graph(
             retry_count=_non_negative_int(
                 route.get("retry_count") if route else node_payload.get("retry_count")
             ),
-            verified=_optional_bool(
-                route.get("verified") if route else node_payload.get("verified")
+            verified=(
+                None
+                if mode is RAGMode.multi_agent
+                else _optional_bool(
+                    route.get("verified") if route else node_payload.get("verified")
+                )
             ),
             verification_score=_normalized_score(
                 route.get("faithfulness_score")

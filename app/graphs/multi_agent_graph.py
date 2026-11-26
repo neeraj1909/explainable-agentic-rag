@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import argparse
+import inspect
 import json
+import math
 import sys
 from collections.abc import Sequence
 from contextlib import redirect_stdout
@@ -67,6 +69,12 @@ class QueryPlannerOutput(BaseModel):
     answer: str = ""
     explanation: str = ""
     needs_verification: bool = False
+    faithfulness_score: float | None = None
+    unsupported_claims: list[str] = Field(default_factory=list)
+    verified: bool = False
+    verification_method: str | None = None
+    verification_verdict: str | None = None
+    verification_claims: list[dict[str, Any]] = Field(default_factory=list)
     route_history: list[dict[str, Any]] = Field(default_factory=list)
 
 
@@ -91,19 +99,22 @@ class VerifierOutput(BaseModel):
     needs_verification: bool = False
     verification_method: str | None = None
     verification_verdict: str | None = None
+    verification_claims: list[dict[str, Any]] = Field(default_factory=list)
     route_history: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class FinalOutput(BaseModel):
     answer: str | None = None
+    draft_answer: str | None = None
     explanation: str | None = None
     sources: list[dict[str, Any]] = Field(default_factory=list)
 
-    faithfulness_score: float
+    faithfulness_score: float | None = None
     unsupported_claims: list[str] = Field(default_factory=list)
     verified: bool = False
     verification_method: str | None = None
     verification_verdict: str | None = None
+    verification_claims: list[dict[str, Any]] = Field(default_factory=list)
 
     retry_count: int = 0
     max_retries: int = 2
@@ -232,7 +243,7 @@ class OrchestratorAgent:
 
         elif state.get("verified"):
             next_agent: AgentName = "finalize"
-            reason = "Answer is verified and ready to finalize."
+            reason = "Automated assessment supports the draft; human review remains required."
 
         elif retry_count < max_retries:
             next_agent: AgentName = "query_planner"
@@ -401,6 +412,10 @@ class ExplainerAgent:
         return output.model_dump()
 
 
+class _DuplicateEvidenceIdentifier(ValueError):
+    """A retrieved chunk ID cannot unambiguously identify its evidence."""
+
+
 class VerifierAgent:
     """
     Agent responsible only for checking whether the answer is supported by context.
@@ -415,25 +430,78 @@ class VerifierAgent:
         self.verifier = verifier
 
     def __call__(self, state: MultiAgentRAGState) -> dict[str, Any]:
-        raw_result = self.verifier(
-            answer=state.get("answer", ""),
-            evidence=state.get("context", ""),
-            threshold=self.faithfulness_threshold,
-        )
-
-        payload = json.loads(raw_result)
-
-        faithfulness_score = payload.get("faithfulness_score", 0.0)
-        unsupported_claims = payload.get("unsupported_claims", [])
+        kwargs = {
+            "answer": state.get("answer", ""),
+            "evidence": state.get("context", ""),
+            "threshold": self.faithfulness_threshold,
+        }
+        try:
+            evidence_ids = [
+                value
+                for doc in state.get("docs", [])
+                if isinstance((value := _doc_metadata(doc).get("chunk_id")), str)
+                and value.strip()
+            ]
+            if len(evidence_ids) != len(set(evidence_ids)):
+                # The response adapter deduplicates evidence by chunk ID; do
+                # not judge ambiguous evidence that cannot survive that mapping.
+                raise _DuplicateEvidenceIdentifier
+            parameters = inspect.signature(self.verifier).parameters
+            if "evidence_chunk_ids" in parameters:
+                kwargs["evidence_chunk_ids"] = set(evidence_ids)
+            payload = json.loads(self.verifier(**kwargs))
+            if not isinstance(payload, dict):
+                raise ValueError("verifier response must be an object")
+            faithfulness_score = payload.get("faithfulness_score", 0.0)
+            unsupported_claims = payload.get("unsupported_claims", [])
+            if (
+                isinstance(faithfulness_score, bool)
+                or not isinstance(faithfulness_score, (int, float))
+                or not math.isfinite(faithfulness_score)
+                or not 0 <= faithfulness_score <= 1
+                or not isinstance(unsupported_claims, list)
+                or not all(
+                    isinstance(item, str) and item.strip()
+                    for item in unsupported_claims
+                )
+                or not isinstance(payload.get("claims", []), list)
+                or not all(isinstance(item, dict) for item in payload.get("claims", []))
+                or any(
+                    payload.get(key) is not None and not isinstance(payload[key], str)
+                    for key in ("method", "verdict")
+                )
+            ):
+                raise ValueError("invalid verifier payload")
+            unsupported_claims = list(
+                dict.fromkeys(item.strip() for item in unsupported_claims)
+            )
+        except _DuplicateEvidenceIdentifier:
+            payload = {
+                "verdict": "duplicate_evidence_identifiers",
+                "method": "verification_error",
+            }
+            faithfulness_score = 0.0
+            unsupported_claims = []
+        except Exception:
+            # Provider and parsing errors may include sensitive input; keep the
+            # state fail-closed without copying the exception into the response.
+            payload = {
+                "verdict": "assessment_unavailable",
+                "method": "verification_error",
+            }
+            faithfulness_score = 0.0
+            unsupported_claims = []
 
         verified = (
             payload.get("verified") is True
             and faithfulness_score >= self.faithfulness_threshold
             and not unsupported_claims
+            and bool(state.get("docs"))
+            and bool(state.get("context", "").strip())
         )
 
         reason = (
-            "Answer is sufficiently supported by retrieved evidence."
+            "Automated assessment judged the draft supported; human review is required."
             if verified
             else "Semantic verification is unavailable or claims are unsupported."
         )
@@ -445,10 +513,13 @@ class VerifierAgent:
             needs_verification=False,
             verification_method=payload.get("method"),
             verification_verdict=payload.get("verdict"),
+            verification_claims=payload.get("claims", []),
             route_history=_append_route(
                 state=state,
                 agent="verifier_agent",
-                decision="verified" if verified else "not_verified",
+                decision="assessment_supported"
+                if verified
+                else "assessment_not_supported",
                 reason=reason,
             ),
         )
@@ -494,32 +565,29 @@ def finalize(state: MultiAgentRAGState) -> dict[str, Any]:
             }
         )
 
-    verified = state.get("verified", False)
+    # A model's semantic assessment is advisory.  This workflow has no
+    # authenticated approval/resume boundary, so it must not release a draft.
     retry_count = state.get("retry_count", 0)
     max_retries = state.get("max_retries", 2)
 
-    needs_human_review = not verified and retry_count >= max_retries
+    needs_human_review = True
 
     final_output = FinalOutput(
-        answer=(
-            state.get("answer")
-            if verified
-            else "No verified answer is available; human review is required."
-        ),
+        answer="No approved answer is available; human review is required.",
+        draft_answer=state.get("answer") or None,
         explanation=state.get("explanation"),
         sources=sources,
-        faithfulness_score=state.get("faithfulness_score", 0.0),
+        faithfulness_score=state.get("faithfulness_score"),
         unsupported_claims=state.get("unsupported_claims", []),
-        verified=state.get("verified", False),
+        verified=False,
         verification_method=state.get("verification_method"),
         verification_verdict=state.get("verification_verdict"),
+        verification_claims=state.get("verification_claims", []),
         retry_count=retry_count,
         max_retries=max_retries,
         needs_human_review=needs_human_review,
         human_review_reason=(
-            "verification failed after retry budget was exhausted."
-            if needs_human_review
-            else None
+            "The draft requires human approval; automated assessment is advisory."
         ),
         task_plan=state.get("task_plan", []),
         route_history=_append_route(
