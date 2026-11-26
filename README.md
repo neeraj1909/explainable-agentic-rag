@@ -8,7 +8,31 @@ Organizations answering questions over research, policies, or internal documents
 
 ## Evaluation and observed failures
 
-A follow-up comparison used **66 distinct questions** grounded in six PDFs, each with a source page and evidence excerpt. The questions were AI-authored and independently AI-reviewed, not human-adjudicated; some share passages. Both code versions completed all 264 mode-runs without recorded exceptions. The previous 53-case experiment below includes targeted missing-evidence challenges.
+The [evaluation analysis](artifacts/evaluation/comparative-evaluation/analysis.md) explains dataset creation, human review, methods, results and limitations. The [66-question dataset](artifacts/evaluation/comparative-evaluation/cases-v3-distinct.jsonl), [human-review sheet](artifacts/evaluation/comparative-evaluation/human-review-cases-v3.csv), detailed [experiment report](artifacts/evaluation/comparative-evaluation/report.md), scripts and raw artifacts are under `artifacts/evaluation/comparative-evaluation/` and eligible for Git tracking. The earlier `~/output` directory remains a backup. Raw outputs include retrieved corpus passages, including two chunks from the tracked CV in the November 26 run. Historical scripts may reference temporary or absolute paths and require adaptation before rerunning.
+
+The 66 human-reviewed question/reference pairs were used to score the stored November 26 responses with **Ragas 0.4.3**. All 264 case/mode pairs completed; retrieval metrics cover 66 cases per mode, and answer metrics exclude full abstentions. Scores are means from the same model used for generation, not human output ratings.
+
+| Mode | Context precision | Context recall | Faithfulness | Factual correctness | Answer relevancy | Answered |
+|---|---:|---:|---:|---:|---:|---:|
+| Two-step | 61.4% | 78.8% | 85.9% | 19.2% | 76.2% | 59/66 |
+| Agentic | 60.3% | 94.7% | 70.7% | 21.4% | 79.4% | 66/66 |
+| Graph | 64.0% | 84.1% | 85.9% | 23.2% | 76.0% | 62/66 |
+| Multi-agent | 57.8% | 78.0% | N/A | N/A | N/A | 0/66 |
+
+Ragas and the custom judge below use different rubrics and should not be compared as equivalent scores. In a calibration example, Ragas scored a factually matching answer zero when it bundled the correct fact with extra details into one claim; the short reference did not contain every detail. Treat low factual-correctness scores as a signal for further review, not a validated error rate. Agentic evidence can aggregate multiple retrieval calls, so Ragas context precision is not based on one uniform top-five ranking. Graph answers are pending review, and the multi-agent workflow withheld every answer. See the [analysis](artifacts/evaluation/comparative-evaluation/analysis.md) and [per-case Ragas scores](artifacts/evaluation/comparative-evaluation/ragas-2026-11-26/scores.jsonl).
+
+The November 26 stored responses were also evaluated against the 66 references Neeraj reviewed. A custom same-model AI judge (not Ragas) completed 264/264 judgments; answer scores below exclude full abstentions. Context precision is the unranked fraction of returned chunks judged relevant, averaged across 66 cases, and reference-claim recall measures the fraction of reference claims judged supported by returned context.
+
+| Mode | Context precision | Reference-claim recall | Complete answers / answered | Faithfulness (answered) |
+|---|---:|---:|---:|---:|
+| Two-step | 36.7% | 81.4% | 50/59 | 96.2% |
+| Agentic | 34.9% | 97.0% | 62/66 | 97.3% |
+| Graph | 38.5% | 84.3% | 54/62 | 97.6% |
+| Multi-agent | 35.5% | 79.5% | N/A (66 withheld) | N/A |
+
+The agentic mode can return more chunks across multiple retrieval calls; graph answers are unapproved drafts. Multi-agent retrieval was evaluated on all 66 cases, but the workflow withheld every final answer because its default verifier did not certify them, so answer-quality metrics are not applicable. These scores are AI judgments, not human ratings of outputs. See the [full metric definitions and limitations](artifacts/evaluation/comparative-evaluation/report.md#human-reference-multi-metric-evaluation).
+
+A follow-up comparison used **66 distinct questions** grounded in six PDFs, each with a source page and evidence excerpt. The questions were AI-authored and independently AI-reviewed; Neeraj subsequently reviewed all 66 questions and reference answers. Generated outputs have not been human-adjudicated, and some questions share passages. Both code versions completed all 264 mode-runs without recorded exceptions. The previous 53-case experiment below includes targeted missing-evidence challenges.
 
 | Mode | Supporting page retrieved before → after (/66) | Judge-rated complete answers before → after (/66) | After: human-review routing |
 |---|---:|---:|---:|
@@ -19,7 +43,7 @@ A follow-up comparison used **66 distinct questions** grounded in six PDFs, each
 
 The supporting-page metric checks whether retrieval returned a chunk from the labeled PDF page; it does not prove a claim is supported. Every case names one relevant document and every mode returned it, so document recall is a weak measure here. The answer judge uses the same model family as the generator and is not a human or independently validated judge. It judged 59 of the 66 multi-agent abstentions inappropriate given the retrieved evidence. Results should not be generalized from this small, correlated corpus; latency was collected under heavy host contention.
 
-The checked dataset contains ten curated questions with reference answers and document-level relevance labels. Chunk-level labels are not populated because the current global sequential chunk IDs can change with corpus ordering. The RAGAS runner supports faithfulness, context precision, context recall, factual correctness and answer relevancy, subject to the limitations of its evaluator model and the underlying labels.
+The original checked dataset contains ten curated questions with reference answers and document-level relevance labels. Chunk-level labels are not populated because the current global sequential chunk IDs can change with corpus ordering. The RAGAS runner supports faithfulness, context precision, context recall, factual correctness and answer relevancy, subject to the limitations of its evaluator model and the underlying labels.
 
 A controlled offline before/after probe exercised the production adapters and graphs with TF-IDF retrieval over the PDFs, a deterministic extractive answer, a scripted agent and the same 30-step graph recursion cap. It used **50 question variants derived from the ten topics**, plus a forced-empty retrieval case. These are correlated variants, not 50 independently authored or reviewed topics; this is a guardrail diagnostic, not a benchmark of LLM quality or a comparison of model intelligence.
 
@@ -44,7 +68,7 @@ A matched real-model run used `gpt-5.6-sol` (`reasoning_effort=none`, temperatur
 
 The answer scores are judgments from the same model family, not independent human ratings; a prompt change altered a citation calibration decision. The five incorrect graph and two-step cases are variants of one question where the answer listed bibliography entries instead of identifying corpus papers. All 12 missing-evidence mode-runs per version were judged appropriate abstentions. After the guardrail change, both graph modes requested review on all 53 cases; multi-agent withheld all 50 answerable variants, showing the availability cost of the conservative verifier. The graph outputs scored above are **unapproved drafts**.
 
-Document hit and recall use incomplete document-level relevance labels, not claim support or chunk recall. The 50 variants represent only ten topics, so rates do not establish a general winner. Latencies are service times under shared concurrent load, not controlled performance benchmarks; the corrected agentic baseline ran separately. The callbacks recorded generation tokens but did not recognize the model's price, and embedding/indexing usage was not measured. Actual total cost therefore requires OpenAI billing reconciliation. Local raw results include corpus text and should be treated as sensitive.
+Document hit and recall use incomplete document-level relevance labels, not claim support or chunk recall. The 50 variants represent only ten topics, so rates do not establish a general winner. Latencies are service times under shared concurrent load, not controlled performance benchmarks; the corrected agentic baseline ran separately. The callbacks recorded generation tokens but did not recognize the model's price, and embedding/indexing usage was not measured. Actual total cost therefore requires OpenAI billing reconciliation. Local raw results include retrieved corpus text.
 
 To reproduce the current-version offline diagnostic without a provider call:
 
@@ -75,7 +99,7 @@ Removing `--dry-run` calls OpenAI for indexing, generation and RAGAS evaluation 
 | Orchestration | Two-step, tool-using agent, single graph and multi-agent graph | The caller selects the mode; there is no automatic mode selector |
 | Explainability | Evidence metadata, graph route history and optional Phoenix traces | A citation or route is not proof that a claim is supported |
 | Guardrails | Bounded retries, no-evidence handling, explicit review routing | Lexical overlap cannot establish entailment; default graph answers require review |
-| Evaluation | Shared four-mode RAGAS runner, reviewed source labels and offline probes | The checked dataset has ten curated topics; model-judge scores require validation |
+| Evaluation | Shared four-mode RAGAS runner, reviewed source labels and offline probes | The original checked dataset has ten curated topics; the 66-case set covers six PDFs, and model-judge scores require validation |
 
 ## How it works
 
@@ -214,7 +238,7 @@ uv run ruff check .
 uv run pytest -q
 ```
 
-For troubleshooting, see [docs/troubleshooting.md](docs/troubleshooting.md). The repository currently has no HTTP API, production deployment package, persistent vector index or concurrent production checkpoint store. Traces and raw evaluation artifacts can contain sensitive corpus text and should be handled accordingly.
+For troubleshooting, see [docs/troubleshooting.md](docs/troubleshooting.md). The repository currently has no HTTP API, production deployment package, persistent vector index or concurrent production checkpoint store. Traces and raw evaluation artifacts can contain retrieved corpus text.
 
 ## License
 
