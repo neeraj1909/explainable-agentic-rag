@@ -40,6 +40,7 @@ def build_default_rag_service(
     run_context_provider: RunContextProvider | None = None,
     llm: Any | None = None,
     retriever: Any | None = None,
+    semantic_verifier: Any | None = None,
 ) -> RAGService:
     """Compose selected production mode adapters and share expensive resources."""
 
@@ -114,10 +115,26 @@ def build_default_rag_service(
         )
 
     if RAGMode.multi_agent in selected_modes:
+        from app.tools.semantic_verification import (
+            SemanticAssessment,
+            SemanticVerifier,
+            build_semantic_verifier,
+        )
+
+        if semantic_verifier is not None:
+            resolved_verifier = semantic_verifier
+        elif llm is not None:
+            structured = llm.with_structured_output(
+                SemanticAssessment, method="json_schema"
+            )
+            resolved_verifier = SemanticVerifier(structured.invoke)
+        else:
+            resolved_verifier = build_semantic_verifier()
         nodes = build_multi_agent_graph_nodes(
             k=top_k,
             retriever=resolved_retriever,
             llm=resolved_llm,
+            verifier=resolved_verifier,
         )
         checkpointer = (
             build_persistent_checkpointer(checkpoint_file)
