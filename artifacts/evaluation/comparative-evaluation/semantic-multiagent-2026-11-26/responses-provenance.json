@@ -1,0 +1,13 @@
+{
+  "dataset_sha256": "ebcc05a2d32d3d77f70836e9dc40090a96669d2a3d61fbecab9fde3ef6907ce9",
+  "reference_sha256": "23bf417a107866f2421ebc02a91a0116d3340ef18f85868c26f1cfa5f357b387",
+  "chat_model": "gpt-5.6-sol",
+  "embedding_model": "text-embedding-3-large",
+  "top_k": 5,
+  "max_retries": 1,
+  "reranker": false,
+  "mode": "multi-agent",
+  "expected_cases": 66,
+  "application_sha256": "8ffffe8f71ae985cb0ddcdc53100a0bd6f7f189142c474befa8076d4528d1d29",
+  "corpus_sha256": "ed6a0aee2ca6cfa8c0bed9a8cb313ceb47df3522bffdefc958c8e8d4a2a731e1"
+}
