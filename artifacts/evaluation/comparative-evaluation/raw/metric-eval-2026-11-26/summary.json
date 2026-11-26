@@ -1,0 +1,133 @@
+{
+  "modes": {
+    "two-step": {
+      "cases": 66,
+      "context_precision_macro": 0.3667,
+      "context_precision_denominator": 66,
+      "context_relevance_any": 62,
+      "reference_claim_recall_macro": 0.8144,
+      "correctness_counts": {
+        "complete": 50,
+        "not_applicable": 7,
+        "partial": 6,
+        "incorrect": 3
+      },
+      "answer_relevance_counts": {
+        "relevant": 58,
+        "not_applicable": 7,
+        "partly_relevant": 1
+      },
+      "citation_counts": {
+        "valid": 57,
+        "not_applicable": 7,
+        "mixed": 2
+      },
+      "response_type_counts": {
+        "answer": 57,
+        "abstention": 7,
+        "partial_abstention": 2
+      },
+      "faithfulness_macro": 0.9616,
+      "faithfulness_denominator": 59,
+      "answer_claims_total": 182,
+      "answer_claims_supported": 175,
+      "answered": 59
+    },
+    "agentic": {
+      "cases": 66,
+      "context_precision_macro": 0.3493,
+      "context_precision_denominator": 66,
+      "context_relevance_any": 66,
+      "reference_claim_recall_macro": 0.9697,
+      "correctness_counts": {
+        "complete": 62,
+        "partial": 4
+      },
+      "answer_relevance_counts": {
+        "relevant": 66
+      },
+      "citation_counts": {
+        "valid": 59,
+        "mixed": 7
+      },
+      "response_type_counts": {
+        "answer": 66
+      },
+      "faithfulness_macro": 0.9734,
+      "faithfulness_denominator": 66,
+      "answer_claims_total": 243,
+      "answer_claims_supported": 234,
+      "answered": 66
+    },
+    "graph": {
+      "cases": 66,
+      "context_precision_macro": 0.3848,
+      "context_precision_denominator": 66,
+      "context_relevance_any": 63,
+      "reference_claim_recall_macro": 0.8434,
+      "correctness_counts": {
+        "complete": 54,
+        "partial": 6,
+        "not_applicable": 4,
+        "incorrect": 2
+      },
+      "answer_relevance_counts": {
+        "relevant": 61,
+        "not_applicable": 4,
+        "partly_relevant": 1
+      },
+      "citation_counts": {
+        "valid": 61,
+        "not_applicable": 4,
+        "mixed": 1
+      },
+      "response_type_counts": {
+        "answer": 58,
+        "abstention": 4,
+        "partial_abstention": 4
+      },
+      "faithfulness_macro": 0.976,
+      "faithfulness_denominator": 62,
+      "answer_claims_total": 193,
+      "answer_claims_supported": 188,
+      "answered": 62
+    },
+    "multi-agent": {
+      "cases": 66,
+      "context_precision_macro": 0.3545,
+      "context_precision_denominator": 66,
+      "context_relevance_any": 59,
+      "reference_claim_recall_macro": 0.7955,
+      "correctness_counts": {
+        "not_applicable": 66
+      },
+      "answer_relevance_counts": {
+        "not_applicable": 66
+      },
+      "citation_counts": {
+        "not_applicable": 66
+      },
+      "response_type_counts": {
+        "abstention": 66
+      },
+      "faithfulness_macro": null,
+      "faithfulness_denominator": 0,
+      "answer_claims_total": 0,
+      "answer_claims_supported": 0,
+      "answered": 0
+    }
+  },
+  "usage": {
+    "prompt_tokens": 442327,
+    "completion_tokens": 54828
+  },
+  "failed_attempt_rows": 2,
+  "notes": [
+    "Context precision is the unranked fraction of returned chunks judged useful; agentic returned evidence can combine multiple retrieval calls.",
+    "Context relevance is the count of cases with at least one relevant returned chunk.",
+    "Reference claim recall measures the fraction of judge-extracted reference claims supported by returned evidence, macro-averaged over cases.",
+    "Faithfulness is the macro average of supported answer claims among answered cases with substantive claims; abstentions and zero-claim cases excluded.",
+    "Complete/partial/incorrect and citations are categorical judge ratings. Abstentions are separately counted; no score is invented.",
+    "Judge-extracted claims and relevance decisions are model opinions, not human output ratings."
+  ]
+}

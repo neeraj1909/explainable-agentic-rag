@@ -1,0 +1,7 @@
+{
+  "model": "gpt-5.6-sol",
+  "prompt_sha256": "2eb99e06636ca0f956748b07a821bedd03d5dd6410cbd8f942129f6f71c20324",
+  "reference_csv_sha256": "23bf417a107866f2421ebc02a91a0116d3340ef18f85868c26f1cfa5f357b387",
+  "results_sha256": "3cce9065891c8f951d1426b165c6211017cd32aed6ed4fc48acd94c8d8c318d1",
+  "expected": 264
+}
