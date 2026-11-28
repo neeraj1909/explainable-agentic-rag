@@ -1,0 +1,9 @@
+{
+  "responses_sha256": "5566580774e952308a10c7bd7093d2bcc3763cf2518646299932be774dd2c93d",
+  "references_sha256": "23bf417a107866f2421ebc02a91a0116d3340ef18f85868c26f1cfa5f357b387",
+  "chat_model": "gpt-5.6-sol",
+  "embedding_model": "text-embedding-3-large",
+  "expected_cases": 66,
+  "stage": "custom",
+  "prompt_sha256": "2eb99e06636ca0f956748b07a821bedd03d5dd6410cbd8f942129f6f71c20324"
+}
