@@ -1,0 +1,65 @@
+{
+  "case_count": 66,
+  "response_status": {
+    "success": 66
+  },
+  "answer_source": {
+    "released_answer": 58,
+    "withheld": 8
+  },
+  "custom_status": {
+    "success": 66
+  },
+  "custom": {
+    "response_type": {
+      "answer": 55,
+      "abstention": 9,
+      "partial_abstention": 2
+    },
+    "correctness": {
+      "complete": 53,
+      "not_applicable": 9,
+      "partial": 4
+    },
+    "answer_relevance": {
+      "relevant": 57,
+      "not_applicable": 9
+    },
+    "citations": {
+      "valid": 55,
+      "not_applicable": 9,
+      "mixed": 2
+    }
+  },
+  "ragas_status": {
+    "success": 66
+  },
+  "ragas": {
+    "answer_relevancy": {
+      "mean": 0.7745,
+      "n": 57
+    },
+    "context_precision": {
+      "mean": 0.6614,
+      "n": 66
+    },
+    "context_recall": {
+      "mean": 0.8485,
+      "n": 66
+    },
+    "factual_correctness": {
+      "mean": 0.1656,
+      "n": 57
+    },
+    "faithfulness": {
+      "mean": 0.817,
+      "n": 57
+    }
+  },
+  "limitations": [
+    "The custom and Ragas metrics are AI assessments, not human judgments or guarantees of correctness.",
+    "Retrieval and reference labels are incomplete; scores measure this small, correlated dataset.",
+    "Answer metrics exclude full abstentions as labeled by the custom judge.",
+    "The runs were performed separately; differences cannot be attributed solely to the release policy."
+  ]
+}
