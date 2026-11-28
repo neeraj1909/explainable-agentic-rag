@@ -42,8 +42,15 @@ def fake_verifier(*, answer: str, evidence: str, threshold: float = 0.35) -> str
         {
             "faithfulness_score": 1.0,
             "unsupported_claims": [],
-            "verdict": "faithful",
-            "method": "fake_verifier",
+            "verdict": "supported",
+            "method": "semantic_claim_assessment",
+            "claims": [
+                {
+                    "claim": answer,
+                    "status": "supported",
+                    "evidence_chunk_ids": ["chunk-1"],
+                }
+            ],
             "verified": True,
             "threshold": threshold,
         }
@@ -118,17 +125,16 @@ def test_multi_agent_graph_runs_with_injected_nodes_only(monkeypatch) -> None:
         {"configurable": {"thread_id": "multi-test"}},
     )
 
-    # Even a positive machine assessment cannot approve the final answer.
-    assert result["final"]["answer"] != "Grounded answer."
-    assert result["final"]["draft_answer"] == "Grounded answer."
-    assert result["final"]["verified"] is False
-    assert result["final"]["verification_verdict"] == "faithful"
-    assert result["final"]["needs_human_review"] is True
+    # A supported machine assessment releases an answer without human approval.
+    assert result["final"]["answer"] == "Grounded answer."
+    assert result["final"]["draft_answer"] is None
+    assert result["final"]["verified"] is True
+    assert result["final"]["verification_verdict"] == "supported"
+    assert result["final"]["needs_human_review"] is False
     response = response_from_graph_final(result["final"], mode=RAGMode.multi_agent)
-    assert response.answer != response.draft_answer
-    assert response.draft_answer == "Grounded answer."
-    assert response.next_action is NextAction.human_review
-    assert response.verification.verified is False
+    assert response.answer == "Grounded answer."
+    assert response.next_action is NextAction.no_follow_up_needed
+    assert response.verification.verified is True
     assert result["final"]["route_history"]
     assert result["final"]["sources"][0]["content"] == "Grounded answer evidence."
     assert result["final"]["sources"][0]["retriever_rank"] == 1
@@ -168,7 +174,7 @@ def test_multi_agent_empty_retrieval_stops_within_retry_budget() -> None:
         {"configurable": {"thread_id": "empty"}},
     )
     assert retriever.calls == 3
-    assert result["final"]["needs_human_review"] is True
+    assert result["final"]["needs_human_review"] is False
     assert "fabricated answer" not in result["final"]["answer"]
     assert result["final"]["draft_answer"] is None
 
@@ -213,8 +219,8 @@ def test_duplicate_unsupported_claims_cannot_break_canonical_response() -> None:
     response = response_from_graph_final(result["final"], mode=RAGMode.multi_agent)
     assert response.verification.unsupported_claims == ["Unsupported claim."]
     assert response.verification.verified is False
-    assert response.draft_answer == "Draft answer."
-    assert response.next_action is NextAction.human_review
+    assert response.draft_answer is None
+    assert response.next_action is None
 
 
 def test_conflicting_duplicate_chunk_ids_cannot_be_assessed_or_approved() -> None:
@@ -252,11 +258,11 @@ def test_conflicting_duplicate_chunk_ids_cannot_be_assessed_or_approved() -> Non
     )
     final = result["final"]
     assert calls == []
-    assert final["draft_answer"] == "The treatment reduced mortality."
+    assert final["draft_answer"] is None
     assert final["verified"] is False
     assert final["verification_verdict"] == "duplicate_evidence_identifiers"
     response = response_from_graph_final(final, mode=RAGMode.multi_agent)
-    assert response.next_action is NextAction.human_review
+    assert response.next_action is None
     assert response.verification.verified is False
 
 
@@ -305,7 +311,7 @@ def test_multi_agent_retry_clears_stale_assessment_after_empty_retrieval() -> No
     response = response_from_graph_final(final, mode=RAGMode.multi_agent)
     assert response.verification.score is None
     assert response.verification.claims == []
-    assert response.next_action is NextAction.human_review
+    assert response.next_action is None
 
 
 def test_multi_agent_stream_distinguishes_model_assessment_from_approval() -> None:
@@ -326,10 +332,11 @@ def test_multi_agent_stream_distinguishes_model_assessment_from_approval() -> No
 
     assert any(item.decision == "assessment_supported" for item in progress)
     assert all(item.verified is not True for item in progress)
-    assert any("human review" in (item.reason or "").lower() for item in progress)
+    assert not any("human review" in (item.reason or "").lower() for item in progress)
     assert isinstance(items[-1], RAGResponse)
-    assert items[-1].draft_answer == "Draft answer."
-    assert items[-1].next_action is NextAction.human_review
+    assert items[-1].answer == "Draft answer."
+    assert items[-1].draft_answer is None
+    assert items[-1].next_action is NextAction.no_follow_up_needed
 
 
 @pytest.mark.parametrize(
@@ -370,3 +377,112 @@ def test_single_graph_approved_review_can_finalize_draft() -> None:
     result = graph.invoke(Command(resume={"approved": True}), config)
     assert result["final"]["answer"] == "Draft answer."
     assert result["final"]["human_approved"] is True
+
+
+@pytest.mark.parametrize(
+    "assessment",
+    [
+        {"method": "token_overlap_stub", "verdict": "supported", "claims": []},
+        {"method": "semantic_claim_assessment", "verdict": "supported", "claims": []},
+        {
+            "method": "semantic_claim_assessment",
+            "verdict": "supported",
+            "claims": [
+                {
+                    "claim": "A",
+                    "status": "contradicted",
+                    "evidence_chunk_ids": ["chunk-1"],
+                }
+            ],
+        },
+        {
+            "method": "semantic_claim_assessment",
+            "verdict": "supported",
+            "claims": [
+                {
+                    "claim": "A",
+                    "status": "supported",
+                    "evidence_chunk_ids": ["not-retrieved"],
+                }
+            ],
+        },
+    ],
+)
+def test_untrustworthy_positive_verifier_payload_never_releases(assessment) -> None:
+    def verifier(**kwargs):
+        return json.dumps(
+            {
+                **assessment,
+                "verified": True,
+                "faithfulness_score": 1.0,
+                "unsupported_claims": [],
+            }
+        )
+
+    nodes = multi_agent_graph.build_multi_agent_graph_nodes(
+        retriever=FakeRetriever(),
+        query_chain=FakeChain("query"),
+        answer_chain=FakeChain("Unsupported draft."),
+        verifier=verifier,
+    )
+    graph = multi_agent_graph.build_multi_agent_rag_graph(
+        nodes=nodes, checkpointer=InMemorySaver()
+    )
+    final = graph.invoke(
+        {"question": "What is known?", "retry_count": 0, "max_retries": 0},
+        {"configurable": {"thread_id": "bad-assessment"}},
+    )["final"]
+    assert final["verified"] is False
+    assert "Unsupported draft" not in final["answer"]
+    assert final["draft_answer"] is None
+    assert final["needs_human_review"] is False
+
+
+@pytest.mark.parametrize(
+    "claims",
+    [
+        "invalid",
+        ["invalid"],
+        [{"claim": "A", "status": "supported", "evidence_chunk_ids": [{}]}],
+    ],
+)
+def test_malformed_claims_fail_closed_without_error(claims) -> None:
+    def verifier(**kwargs):
+        return json.dumps(
+            {
+                "verified": True,
+                "faithfulness_score": 1.0,
+                "unsupported_claims": [],
+                "method": "semantic_claim_assessment",
+                "verdict": "supported",
+                "claims": claims,
+            }
+        )
+
+    result = multi_agent_graph.VerifierAgent(verifier=verifier)(
+        {"answer": "A", "context": "Evidence", "docs": FakeRetriever().invoke("")}
+    )
+    assert result["verified"] is False
+
+
+def test_stale_verified_state_cannot_bypass_finalization() -> None:
+    final = multi_agent_graph.finalize(
+        {
+            "answer": "Stale answer.",
+            "verified": True,
+            "needs_verification": False,
+            "context": "Fresh evidence",
+            "docs": FakeRetriever().invoke(""),
+            "verification_method": "semantic_claim_assessment",
+            "verification_verdict": "supported",
+            "verification_claims": [
+                {
+                    "claim": "Stale answer.",
+                    "status": "supported",
+                    "evidence_chunk_ids": ["old-chunk"],
+                }
+            ],
+        }
+    )["final"]
+    assert final["verified"] is False
+    assert "Stale answer" not in final["answer"]

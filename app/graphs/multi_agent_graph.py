@@ -243,7 +243,7 @@ class OrchestratorAgent:
 
         elif state.get("verified"):
             next_agent: AgentName = "finalize"
-            reason = "Automated assessment supports the draft; human review remains required."
+            reason = "Automated assessment supports the answer."
 
         elif retry_count < max_retries:
             next_agent: AgentName = "query_planner"
@@ -416,6 +416,32 @@ class _DuplicateEvidenceIdentifier(ValueError):
     """A retrieved chunk ID cannot unambiguously identify its evidence."""
 
 
+def _supported_claims(claims: Any, evidence_ids: list[str]) -> bool:
+    """Require nonempty, well-formed support tied to unambiguous evidence."""
+    if (
+        not isinstance(claims, list)
+        or not claims
+        or not evidence_ids
+        or len(set(evidence_ids)) != len(evidence_ids)
+    ):
+        return False
+    for claim in claims:
+        if not isinstance(claim, dict):
+            return False
+        text, ids = claim.get("claim"), claim.get("evidence_chunk_ids")
+        if (
+            not isinstance(text, str)
+            or not text.strip()
+            or claim.get("status") != "supported"
+            or not isinstance(ids, list)
+            or not ids
+            or not all(isinstance(item, str) and item in evidence_ids for item in ids)
+            or len(ids) != len(set(ids))
+        ):
+            return False
+    return True
+
+
 class VerifierAgent:
     """
     Agent responsible only for checking whether the answer is supported by context.
@@ -494,14 +520,17 @@ class VerifierAgent:
 
         verified = (
             payload.get("verified") is True
+            and payload.get("method") == "semantic_claim_assessment"
+            and payload.get("verdict") == "supported"
             and faithfulness_score >= self.faithfulness_threshold
             and not unsupported_claims
+            and _supported_claims(payload.get("claims"), evidence_ids)
             and bool(state.get("docs"))
             and bool(state.get("context", "").strip())
         )
 
         reason = (
-            "Automated assessment judged the draft supported; human review is required."
+            "Automated assessment judged the answer supported by the evidence."
             if verified
             else "Semantic verification is unavailable or claims are unsupported."
         )
@@ -565,36 +594,56 @@ def finalize(state: MultiAgentRAGState) -> dict[str, Any]:
             }
         )
 
-    # A model's semantic assessment is advisory.  This workflow has no
-    # authenticated approval/resume boundary, so it must not release a draft.
     retry_count = state.get("retry_count", 0)
     max_retries = state.get("max_retries", 2)
-
-    needs_human_review = True
+    answer = state.get("answer") or ""
+    evidence_ids = [
+        chunk_id
+        for doc in docs
+        if isinstance((chunk_id := _doc_metadata(doc).get("chunk_id")), str)
+        and chunk_id.strip()
+    ]
+    # The assessment is automated and fallible, but only its positive result
+    # permits release. Missing evidence and incomplete checks fail closed.
+    release = (
+        state.get("verified") is True
+        and state.get("verification_method") == "semantic_claim_assessment"
+        and state.get("verification_verdict") == "supported"
+        and _supported_claims(state.get("verification_claims"), evidence_ids)
+        and not state.get("needs_verification", False)
+        and bool(answer.strip())
+        and bool(docs)
+        and bool(state.get("context", "").strip())
+        and not state.get("unsupported_claims")
+    )
 
     final_output = FinalOutput(
-        answer="No approved answer is available; human review is required.",
-        draft_answer=state.get("answer") or None,
+        answer=answer
+        if release
+        else "I cannot provide a supported answer based on the retrieved evidence.",
+        draft_answer=None,
         explanation=state.get("explanation"),
         sources=sources,
         faithfulness_score=state.get("faithfulness_score"),
         unsupported_claims=state.get("unsupported_claims", []),
-        verified=False,
+        verified=release,
         verification_method=state.get("verification_method"),
         verification_verdict=state.get("verification_verdict"),
         verification_claims=state.get("verification_claims", []),
         retry_count=retry_count,
         max_retries=max_retries,
-        needs_human_review=needs_human_review,
-        human_review_reason=(
-            "The draft requires human approval; automated assessment is advisory."
-        ),
+        needs_human_review=False,
+        human_review_reason=None,
         task_plan=state.get("task_plan", []),
         route_history=_append_route(
             state=state,
             agent="finalize",
-            decision="final_response_ready",
-            reason="Final response payload assembled.",
+            decision="answer_released" if release else "answer_withheld",
+            reason=(
+                "Automated assessment supported the answer."
+                if release
+                else "No answer passed the evidence assessment."
+            ),
         ),
     )
 
