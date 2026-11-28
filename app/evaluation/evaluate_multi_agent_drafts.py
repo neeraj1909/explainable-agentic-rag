@@ -88,9 +88,6 @@ def load_cases() -> list[dict]:
 
 def select_answer(response: dict) -> tuple[str, str]:
     """Return answer text with explicit authority label; never score withheld notice."""
-    draft = response.get("draft_answer")
-    if isinstance(draft, str) and draft.strip():
-        return draft, "unverified_draft"
     verification = response.get("verification") or {}
     if (
         verification.get("verified") is True
@@ -99,6 +96,9 @@ def select_answer(response: dict) -> tuple[str, str]:
         answer = response.get("answer") or ""
         if answer.strip():
             return answer, "released_answer"
+    draft = response.get("draft_answer")
+    if isinstance(draft, str) and draft.strip():
+        return draft, "unverified_draft"
     return "", "withheld"
 
 

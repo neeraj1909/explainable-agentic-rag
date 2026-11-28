@@ -21,6 +21,8 @@ def test_select_answer_preserves_draft_authority():
     pending["answer"] = "Approved answer"
     pending["next_action"] = "no_follow_up_needed"
     assert runner.select_answer(pending) == ("Approved answer", "released_answer")
+    pending["draft_answer"] = "An older draft"
+    assert runner.select_answer(pending) == ("Approved answer", "released_answer")
 
 
 def test_resume_refuses_mixed_provenance(tmp_path):
