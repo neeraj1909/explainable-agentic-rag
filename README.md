@@ -13,11 +13,11 @@ The evaluation uses **66 questions and reference answers** grounded in six resea
 | Two-step | 61.4% | 78.8% | 85.9% | 19.2% | 76.2% | 59/66 |
 | Agentic | 60.3% | 94.7% | 70.7% | 21.4% | 79.4% | 66/66 |
 | Graph | 64.0% | 84.1% | 85.9% | 23.2% | 76.0% | 62/66 |
-| Multi-agent | 62.1% | 80.3% | 73.8% | 21.2% | 79.5% | 59/66 drafts |
+| Multi-agent | 66.1% | 84.8% | 81.7% | 16.6% | 77.5% | 57/66 |
 
 **Context precision** measures how well the retrieved chunks are ranked for usefulness; **context recall** measures how much of the reference answer is supported by the retrieved context. **Faithfulness** measures whether answer claims are supported by that context. Factual correctness compares an answer with the reference, while answer relevancy measures whether it addresses the question.
 
-The multi-agent scores describe **unapproved drafts**, not released answers. Its run was separate from the four-mode run, so this table is not a controlled head-to-head comparison. Full abstentions are excluded from answer metrics. In a checked case, Ragas factual correctness scored an answer containing the correct reference fact as zero because it grouped that fact with additional details; these scores need calibration before being interpreted as an accuracy rate. The dataset is small and correlated, and the judge uses the same model family as the generator. Generated answers have not been independently human-rated.
+The multi-agent scores come from a separate run under the current release policy, so this table is not a controlled head-to-head comparison. The workflow marked 58 responses verified and withheld eight; the automated judge classified nine responses as abstentions, including one marked verified. Full abstentions are excluded from answer metrics. In a checked case, Ragas factual correctness scored an answer containing the correct reference fact as zero because it grouped that fact with additional details; these scores need calibration before being interpreted as an accuracy rate. The dataset is small and correlated, and the judge uses the same model family as the generator. Generated answers and citations were assessed automatically, not independently human-rated.
 
 The [evaluation analysis](artifacts/evaluation/comparative-evaluation/analysis.md) explains dataset creation, metrics, results, failure cases, costs, and limitations. It also records the custom-judge results and links to the underlying data.
 
@@ -51,7 +51,7 @@ flowchart LR
 
 Responses can include source and page references, evidence chunks, retrieval scores, route history, verification details, and a next action. These help a reader inspect the evidence and workflow; a citation or trace alone does not prove that a claim is supported.
 
-The multi-agent verifier uses an advisory model assessment to classify claims against retrieved evidence. Missing evidence, invalid chunk identifiers, contradictions, and assessment failures do not lead to automatic approval. Its unapproved text is exposed separately as `draft_answer`; the final answer remains withheld for human review. The project does not yet provide a durable approval interface. The single-graph workflow can expose a draft while review is pending, so consumers must respect its `next_action`. Two-step and agentic workflows do not use that graph review gate.
+The multi-agent verifier uses a model to assess claims against retrieved evidence. A supported answer is released with `verified=true`; missing evidence, invalid chunk identifiers, contradictions, and assessment failures lead to an abstention with `verified=false`. No human approval is required for this workflow. The model's assessment can be wrong, so verification is a signal rather than a guarantee of truth. The single-graph workflow can expose a draft while review is pending, so consumers must respect its `next_action`. Two-step and agentic workflows do not use that graph review gate.
 
 ## Getting started
 
