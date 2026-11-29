@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from app.evaluation import evaluate_multi_agent_drafts as runner
+from app.evaluation import evaluate_orchestrated_graph_drafts as runner
 
 
 def test_select_answer_preserves_draft_authority():
@@ -35,7 +35,7 @@ def test_resume_refuses_mixed_provenance(tmp_path):
 
 def test_scoring_rejects_duplicated_or_mismatched_cases(tmp_path, monkeypatch):
     case = {"id": "id-1", "question": "Q", "reference": "R"}
-    row = {"case": case, "mode": "multi-agent", "status": "success", "response": {}}
+    row = {"case": case, "mode": "orchestrated-graph", "status": "success", "response": {}}
     (tmp_path / "responses.jsonl").write_text(
         json.dumps(row) + "\n" + json.dumps(row) + "\n"
     )

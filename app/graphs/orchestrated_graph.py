@@ -21,7 +21,7 @@ from langgraph.graph import StateGraph, START, END
 
 from app.config import get_llm_client
 from app.contracts import ProgressEvent, RAGMode, RAGRequest, RAGResponse
-from app.graphs.state import AgentName, MultiAgentRAGState
+from app.graphs.state import AgentName, OrchestratedGraphRAGState
 from app.rag.config import TOP_K
 from app.rag.retriever import build_attributed_retriever
 from app.rag.two_step_rag import format_context
@@ -30,7 +30,7 @@ from app.observability import setup_phoenix_tracing
 
 
 CHECKPOINT_DIR = Path(".langgraph_checkpoints")
-CHECKPOINT_FILE = CHECKPOINT_DIR / "multi_agent_graph.pkl"
+CHECKPOINT_FILE = CHECKPOINT_DIR / "orchestrated_graph.pkl"
 
 
 def build_persistent_checkpointer(
@@ -156,7 +156,7 @@ query_planner_prompt = ChatPromptTemplate.from_template(
 
 explainer_prompt = ChatPromptTemplate.from_template(
     """
-    You are an answer/ explainer agent in a multi-agent RAG system.
+    You are an answer/ explainer agent in a orchestrated-graph RAG system.
     
     Your job:
     - Answer the user's question using only the provided context.
@@ -177,7 +177,7 @@ explainer_prompt = ChatPromptTemplate.from_template(
 
 
 def _append_route(
-    state: MultiAgentRAGState,
+    state: OrchestratedGraphRAGState,
     agent: str,
     decision: str,
     reason: str,
@@ -200,13 +200,13 @@ def _append_route(
 
 class OrchestratorAgent:
     """
-    Central multi-agent orchestrator.
+    Rule-based orchestrator for the role-based graph.
 
     It does not retrieve, answer, or verify directly.
     It only decides which specialist agent should run next.
     """
 
-    def __call__(self, state: MultiAgentRAGState) -> dict[str, Any]:
+    def __call__(self, state: OrchestratedGraphRAGState) -> dict[str, Any]:
         task_plan = state.get(
             "task_plan",
             [
@@ -284,7 +284,7 @@ class QueryPlannerAgent:
     def __init__(self, query_chain):
         self.query_chain = query_chain
 
-    def __call__(self, state: MultiAgentRAGState) -> dict[str, Any]:
+    def __call__(self, state: OrchestratedGraphRAGState) -> dict[str, Any]:
         current_query = state.get("query") or state["question"]
         retry_count = state.get("retry_count", 0)
 
@@ -348,7 +348,7 @@ class RetrieverAgent:
     def __init__(self, retriever):
         self.retriever = retriever
 
-    def __call__(self, state: MultiAgentRAGState) -> dict[str, Any]:
+    def __call__(self, state: OrchestratedGraphRAGState) -> dict[str, Any]:
         query = state.get("query") or state["question"]
         docs = self.retriever.invoke(query)
 
@@ -386,7 +386,7 @@ class ExplainerAgent:
     def __init__(self, answer_chain):
         self.answer_chain = answer_chain
 
-    def __call__(self, state: MultiAgentRAGState) -> dict[str, Any]:
+    def __call__(self, state: OrchestratedGraphRAGState) -> dict[str, Any]:
         answer = self.answer_chain.invoke(
             {
                 "question": state["question"],
@@ -455,7 +455,7 @@ class VerifierAgent:
         self.faithfulness_threshold = faithfulness_threshold
         self.verifier = verifier
 
-    def __call__(self, state: MultiAgentRAGState) -> dict[str, Any]:
+    def __call__(self, state: OrchestratedGraphRAGState) -> dict[str, Any]:
         kwargs = {
             "answer": state.get("answer", ""),
             "evidence": state.get("context", ""),
@@ -556,7 +556,7 @@ class VerifierAgent:
         return output.model_dump()
 
 
-def route_from_orchestrator(state: MultiAgentRAGState) -> AgentName:
+def route_from_orchestrator(state: OrchestratedGraphRAGState) -> AgentName:
     return state.get("next_agent", "finalize")
 
 
@@ -572,7 +572,7 @@ def _doc_content(doc: Document | dict[str, Any]) -> str | None:
     return doc.page_content
 
 
-def finalize(state: MultiAgentRAGState) -> dict[str, Any]:
+def finalize(state: OrchestratedGraphRAGState) -> dict[str, Any]:
     docs = state.get("docs", [])
 
     sources = []
@@ -651,7 +651,7 @@ def finalize(state: MultiAgentRAGState) -> dict[str, Any]:
 
 
 @dataclass(slots=True)
-class MultiAgentGraphNodes:
+class OrchestratedGraphNodes:
     """Injectable specialist nodes for the orchestrator-led graph."""
 
     orchestrator: Any
@@ -662,7 +662,7 @@ class MultiAgentGraphNodes:
     finalizer: Any
 
 
-def build_multi_agent_graph_nodes(
+def build_orchestrated_graph_nodes(
     k: int = TOP_K,
     *,
     retriever: Any | None = None,
@@ -670,7 +670,7 @@ def build_multi_agent_graph_nodes(
     query_chain: Any | None = None,
     answer_chain: Any | None = None,
     verifier: Any = calculate_faithfulness_stub,
-) -> MultiAgentGraphNodes:
+) -> OrchestratedGraphNodes:
     """Construct specialist nodes while allowing complete fake injection."""
 
     resolved_retriever = (
@@ -685,7 +685,7 @@ def build_multi_agent_graph_nodes(
             answer_chain or explainer_prompt | resolved_llm | StrOutputParser()
         )
 
-    return MultiAgentGraphNodes(
+    return OrchestratedGraphNodes(
         orchestrator=OrchestratorAgent(),
         query_planner=QueryPlannerAgent(query_chain),
         retriever=RetrieverAgent(resolved_retriever),
@@ -695,15 +695,15 @@ def build_multi_agent_graph_nodes(
     )
 
 
-def build_multi_agent_rag_graph(
+def build_orchestrated_graph_rag_graph(
     k: int = TOP_K,
     checkpoint_file: Path = CHECKPOINT_FILE,
     *,
-    nodes: MultiAgentGraphNodes | None = None,
+    nodes: OrchestratedGraphNodes | None = None,
     checkpointer: Any | None = None,
 ):
     """
-    Build an orchestrator-led multi-agent RAG workflow using existing project
+    Build an orchestrator-led orchestrated-graph RAG workflow using existing project
     components.
 
     Agents:
@@ -715,9 +715,9 @@ def build_multi_agent_rag_graph(
     - Finalizer: returns auditable final payload.
     """
 
-    resolved_nodes = nodes or build_multi_agent_graph_nodes(k=k)
+    resolved_nodes = nodes or build_orchestrated_graph_nodes(k=k)
 
-    graph = StateGraph(MultiAgentRAGState)
+    graph = StateGraph(OrchestratedGraphRAGState)
 
     graph.add_node("orchestrator", resolved_nodes.orchestrator)
     graph.add_node("query_planner", resolved_nodes.query_planner)
@@ -755,7 +755,7 @@ def build_multi_agent_rag_graph(
     return graph.compile(checkpointer=resolved_checkpointer)
 
 
-def stream_multi_agent_rag_graph_event(
+def stream_orchestrated_graph_rag_graph_event(
     question: str,
     k: int = TOP_K,
     max_retries: int = 2,
@@ -764,14 +764,14 @@ def stream_multi_agent_rag_graph_event(
     *,
     service: Any | None = None,
 ):
-    resolved_service = service or _build_multi_agent_service(
+    resolved_service = service or _build_orchestrated_graph_service(
         k=k,
         checkpoint_file=checkpoint_file,
     )
     yield from resolved_service.stream(
         RAGRequest(
             query=question,
-            mode=RAGMode.multi_agent,
+            mode=RAGMode.orchestrated_graph,
             top_k=k,
             max_retries=max_retries,
             thread_id=thread_id,
@@ -780,7 +780,7 @@ def stream_multi_agent_rag_graph_event(
     )
 
 
-def print_multi_agent_rag_stream(
+def print_orchestrated_graph_rag_stream(
     question: str,
     k: int = TOP_K,
     max_retries: int = 2,
@@ -790,7 +790,7 @@ def print_multi_agent_rag_stream(
 ) -> RAGResponse | None:
     final_result: RAGResponse | None = None
 
-    for event in stream_multi_agent_rag_graph_event(
+    for event in stream_orchestrated_graph_rag_graph_event(
         question=question,
         k=k,
         max_retries=max_retries,
@@ -807,12 +807,12 @@ def print_multi_agent_rag_stream(
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Run the canonical orchestrator-led multi-agent RAG workflow."
+        description="Run the canonical orchestrator-led orchestrated-graph RAG workflow."
     )
     parser.add_argument("--query", required=True, help="Question to answer.")
     parser.add_argument("--k", type=int, default=TOP_K)
     parser.add_argument("--max-retries", type=int, default=2)
-    parser.add_argument("--thread-id", default="multi-agent-cli")
+    parser.add_argument("--thread-id", default="orchestrated-graph-cli")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--stream", action="store_true")
     return parser.parse_args(argv)
@@ -827,10 +827,10 @@ def main(
     with redirect_stdout(sys.stderr):
         setup_phoenix_tracing()
 
-    resolved_service = service or _build_multi_agent_service(k=args.k)
+    resolved_service = service or _build_orchestrated_graph_service(k=args.k)
     request = RAGRequest(
         query=args.query,
-        mode=RAGMode.multi_agent,
+        mode=RAGMode.orchestrated_graph,
         top_k=args.k,
         max_retries=args.max_retries,
         thread_id=args.thread_id,
@@ -844,7 +844,9 @@ def main(
             else:
                 final = item
         if final is None:
-            raise RuntimeError("multi-agent stream ended without a final response")
+            raise RuntimeError(
+                "orchestrated-graph stream ended without a final response"
+            )
     else:
         final = resolved_service.answer(request)
 
@@ -856,7 +858,7 @@ def main(
         print(format_canonical_response(final))
 
 
-def _build_multi_agent_service(
+def _build_orchestrated_graph_service(
     *,
     k: int,
     checkpoint_file: Path | None = None,
@@ -864,7 +866,7 @@ def _build_multi_agent_service(
     from app.bootstrap import build_default_rag_service
 
     return build_default_rag_service(
-        modes=(RAGMode.multi_agent,),
+        modes=(RAGMode.orchestrated_graph,),
         top_k=k,
         checkpoint_file=checkpoint_file,
     )

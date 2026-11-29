@@ -4,7 +4,7 @@ import pytest
 
 from app import main as research_main
 from app.contracts import RAGMode, RAGResponse
-from app.graphs import agentic_rag_graph, multi_agent_graph
+from app.graphs import agentic_rag_graph, orchestrated_graph
 
 
 class FakeService:
@@ -34,9 +34,9 @@ class FakeService:
             RAGMode.graph,
         ),
         (
-            multi_agent_graph,
+            orchestrated_graph,
             ["--query", "Use specialists.", "--json"],
-            RAGMode.multi_agent,
+            RAGMode.orchestrated_graph,
         ),
     ],
 )

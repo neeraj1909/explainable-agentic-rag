@@ -15,7 +15,7 @@ COMPARISON_MODES = (
     RAGMode.two_step,
     RAGMode.agentic,
     RAGMode.graph,
-    RAGMode.multi_agent,
+    RAGMode.orchestrated_graph,
 )
 
 

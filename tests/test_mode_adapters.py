@@ -9,7 +9,7 @@ from app.contracts import ProgressEvent, RAGMode, RAGRequest, RAGResponse
 from app.rag.mode_adapters import (
     AgenticModeAdapter,
     GraphModeAdapter,
-    MultiAgentModeAdapter,
+    OrchestratedGraphModeAdapter,
     ResearchAssistantModeAdapter,
     TwoStepModeAdapter,
 )
@@ -232,7 +232,7 @@ def graph_final() -> dict:
     }
 
 
-def multi_agent_final() -> dict:
+def orchestrated_graph_final() -> dict:
     return {
         **graph_final(),
         "explanation": "Specialists retrieved, answered, and verified.",
@@ -254,7 +254,7 @@ def build_cross_mode_service():
     two_step = TwoStepModeAdapter(FakeRetriever(), FakeAnswerChain())
     agentic = AgenticModeAdapter(FakeAgenticAgent())
     graph = GraphModeAdapter(FakeGraph(graph_final()))
-    multi_agent = MultiAgentModeAdapter(FakeGraph(multi_agent_final()))
+    orchestrated_graph = OrchestratedGraphModeAdapter(FakeGraph(orchestrated_graph_final()))
     research = ResearchAssistantModeAdapter(FakeResearchAgent())
 
     return build_rag_service(
@@ -262,9 +262,9 @@ def build_cross_mode_service():
             RAGMode.two_step: ModeHandler(answer=two_step.answer),
             RAGMode.agentic: ModeHandler(answer=agentic.answer),
             RAGMode.graph: ModeHandler(answer=graph.answer, stream=graph.stream),
-            RAGMode.multi_agent: ModeHandler(
-                answer=multi_agent.answer,
-                stream=multi_agent.stream,
+            RAGMode.orchestrated_graph: ModeHandler(
+                answer=orchestrated_graph.answer,
+                stream=orchestrated_graph.stream,
             ),
             RAGMode.research_assistant: ModeHandler(
                 answer=research.answer,
@@ -281,7 +281,7 @@ def build_cross_mode_service():
         RAGMode.two_step,
         RAGMode.agentic,
         RAGMode.graph,
-        RAGMode.multi_agent,
+        RAGMode.orchestrated_graph,
         RAGMode.research_assistant,
     ],
 )
@@ -325,7 +325,7 @@ def test_same_fake_question_returns_canonical_response_for_every_mode(
         assert isinstance(stream_items[-1], RAGResponse)
 
 
-@pytest.mark.parametrize("mode", [RAGMode.graph, RAGMode.multi_agent])
+@pytest.mark.parametrize("mode", [RAGMode.graph, RAGMode.orchestrated_graph])
 def test_graph_modes_stream_canonical_progress_then_response(mode: RAGMode) -> None:
     service = build_cross_mode_service()
 
@@ -345,9 +345,9 @@ def test_graph_modes_stream_canonical_progress_then_response(mode: RAGMode) -> N
     assert items[-1].mode is mode
 
 
-def test_multi_agent_draft_is_separate_from_final_for_invoke_and_stream() -> None:
+def test_orchestrated_graph_draft_is_separate_from_final_for_invoke_and_stream() -> None:
     final = {
-        **multi_agent_final(),
+        **orchestrated_graph_final(),
         "answer": "No approved answer is available; human review is required.",
         "draft_answer": "Draft answer awaiting review.",
         "verified": False,
@@ -362,8 +362,8 @@ def test_multi_agent_draft_is_separate_from_final_for_invoke_and_stream() -> Non
             }
         ],
     }
-    adapter = MultiAgentModeAdapter(FakeGraph(final))
-    request = RAGRequest(query="Review this draft.", mode=RAGMode.multi_agent)
+    adapter = OrchestratedGraphModeAdapter(FakeGraph(final))
+    request = RAGRequest(query="Review this draft.", mode=RAGMode.orchestrated_graph)
 
     response = adapter.answer(request, fixed_context(request))
     streamed = list(adapter.stream(request, fixed_context(request)))[-1]

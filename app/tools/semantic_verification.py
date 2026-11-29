@@ -1,4 +1,4 @@
-"""Evidence-grounded claim assessment for the multi-agent verification seam.
+"""Evidence-grounded claim assessment for the orchestrated-graph verification seam.
 
 A successful assessment is a model judgment, not a human approval or proof.
 """

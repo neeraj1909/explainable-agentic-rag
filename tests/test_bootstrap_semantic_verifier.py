@@ -1,4 +1,4 @@
-"""Composition tests for the multi-agent semantic verifier."""
+"""Composition tests for the orchestrated-graph semantic verifier."""
 
 from app.bootstrap import build_default_rag_service
 from app.contracts import RAGMode
@@ -34,27 +34,27 @@ def install_graph_fakes(monkeypatch, captured):
         return object()
 
     monkeypatch.setattr(
-        "app.graphs.multi_agent_graph.build_multi_agent_graph_nodes", build_nodes
+        "app.graphs.orchestrated_graph.build_orchestrated_graph_nodes", build_nodes
     )
     monkeypatch.setattr(
-        "app.graphs.multi_agent_graph.build_multi_agent_rag_graph",
+        "app.graphs.orchestrated_graph.build_orchestrated_graph_rag_graph",
         lambda **kwargs: object(),
     )
     monkeypatch.setattr(
-        "app.graphs.multi_agent_graph.build_persistent_checkpointer",
+        "app.graphs.orchestrated_graph.build_persistent_checkpointer",
         lambda *args: object(),
     )
-    monkeypatch.setattr("app.rag.mode_adapters.MultiAgentModeAdapter", FakeAdapter)
+    monkeypatch.setattr("app.rag.mode_adapters.OrchestratedGraphModeAdapter", FakeAdapter)
 
 
-def test_multi_agent_composes_injected_llm_without_provider_calls(monkeypatch):
+def test_orchestrated_graph_composes_injected_llm_without_provider_calls(monkeypatch):
     captured = []
     install_graph_fakes(monkeypatch, captured)
     llm = FakeLLM()
     retriever = object()
 
     build_default_rag_service(
-        modes=[RAGMode.multi_agent], top_k=5, llm=llm, retriever=retriever
+        modes=[RAGMode.orchestrated_graph], top_k=5, llm=llm, retriever=retriever
     )
 
     assert llm.calls == [(SemanticAssessment, "json_schema")]
@@ -63,14 +63,14 @@ def test_multi_agent_composes_injected_llm_without_provider_calls(monkeypatch):
     assert captured[0]["retriever"] is retriever
 
 
-def test_multi_agent_accepts_injected_verifier_without_constructing_client(monkeypatch):
+def test_orchestrated_graph_accepts_injected_verifier_without_constructing_client(monkeypatch):
     captured = []
     install_graph_fakes(monkeypatch, captured)
     llm = object()
     verifier = object()
 
     build_default_rag_service(
-        modes=[RAGMode.multi_agent],
+        modes=[RAGMode.orchestrated_graph],
         top_k=5,
         llm=llm,
         retriever=object(),
@@ -80,7 +80,7 @@ def test_multi_agent_accepts_injected_verifier_without_constructing_client(monke
     assert captured[0]["verifier"] is verifier
 
 
-def test_default_multi_agent_uses_semantic_builder_without_invoking_provider(
+def test_default_orchestrated_graph_uses_semantic_builder_without_invoking_provider(
     monkeypatch,
 ):
     captured = []
@@ -94,7 +94,7 @@ def test_default_multi_agent_uses_semantic_builder_without_invoking_provider(
         lambda: calls.append("built") or verifier,
     )
 
-    build_default_rag_service(modes=[RAGMode.multi_agent], top_k=5, retriever=object())
+    build_default_rag_service(modes=[RAGMode.orchestrated_graph], top_k=5, retriever=object())
 
     assert calls == ["built"]
     assert captured[0]["verifier"] is verifier

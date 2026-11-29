@@ -36,7 +36,7 @@ class RagGraphState(TypedDict):
     human_approved: NotRequired[bool]
 
 
-class MultiAgentRAGState(TypedDict, total=False):
+class OrchestratedGraphRAGState(TypedDict, total=False):
     question: str
     query: NotRequired[str]
     task_plan: NotRequired[list[str]]

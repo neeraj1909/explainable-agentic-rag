@@ -5,8 +5,8 @@ from langchain_core.documents import Document
 from langgraph.checkpoint.memory import InMemorySaver
 
 from app.contracts import ProgressEvent, RAGMode, RAGRequest, RAGResponse
-from app.graphs import agentic_rag_graph, multi_agent_graph
-from app.rag.mode_adapters import MultiAgentModeAdapter, response_from_graph_final
+from app.graphs import agentic_rag_graph, orchestrated_graph
+from app.rag.mode_adapters import OrchestratedGraphModeAdapter, response_from_graph_final
 from app.schemas import NextAction
 from app.services.rag_service import RunContext
 
@@ -91,26 +91,26 @@ def test_single_graph_runs_with_injected_nodes_only(monkeypatch) -> None:
     assert result["final"]["sources"][0]["retriever_rank"] == 1
 
 
-def test_multi_agent_graph_runs_with_injected_nodes_only(monkeypatch) -> None:
-    monkeypatch.setattr(multi_agent_graph, "get_llm_client", fail_provider_construction)
+def test_orchestrated_graph_runs_with_injected_nodes_only(monkeypatch) -> None:
+    monkeypatch.setattr(orchestrated_graph, "get_llm_client", fail_provider_construction)
     monkeypatch.setattr(
-        multi_agent_graph,
+        orchestrated_graph,
         "build_attributed_retriever",
         fail_provider_construction,
     )
-    nodes = multi_agent_graph.MultiAgentGraphNodes(
-        orchestrator=multi_agent_graph.OrchestratorAgent(),
-        query_planner=multi_agent_graph.QueryPlannerAgent(FakeChain("grounded query")),
-        retriever=multi_agent_graph.RetrieverAgent(FakeRetriever()),
-        explainer=multi_agent_graph.ExplainerAgent(FakeChain("Grounded answer.")),
-        verifier=multi_agent_graph.VerifierAgent(
+    nodes = orchestrated_graph.OrchestratedGraphNodes(
+        orchestrator=orchestrated_graph.OrchestratorAgent(),
+        query_planner=orchestrated_graph.QueryPlannerAgent(FakeChain("grounded query")),
+        retriever=orchestrated_graph.RetrieverAgent(FakeRetriever()),
+        explainer=orchestrated_graph.ExplainerAgent(FakeChain("Grounded answer.")),
+        verifier=orchestrated_graph.VerifierAgent(
             faithfulness_threshold=0.35,
             verifier=fake_verifier,
         ),
-        finalizer=multi_agent_graph.finalize,
+        finalizer=orchestrated_graph.finalize,
     )
 
-    graph = multi_agent_graph.build_multi_agent_rag_graph(
+    graph = orchestrated_graph.build_orchestrated_graph_rag_graph(
         nodes=nodes,
         checkpointer=InMemorySaver(),
     )
@@ -131,7 +131,7 @@ def test_multi_agent_graph_runs_with_injected_nodes_only(monkeypatch) -> None:
     assert result["final"]["verified"] is True
     assert result["final"]["verification_verdict"] == "supported"
     assert result["final"]["needs_human_review"] is False
-    response = response_from_graph_final(result["final"], mode=RAGMode.multi_agent)
+    response = response_from_graph_final(result["final"], mode=RAGMode.orchestrated_graph)
     assert response.answer == "Grounded answer."
     assert response.next_action is NextAction.no_follow_up_needed
     assert response.verification.verified is True
@@ -151,7 +151,7 @@ def test_token_overlap_cannot_verify_a_contradiction() -> None:
     assert result["verdict"] != "faithful"
 
 
-def test_multi_agent_empty_retrieval_stops_within_retry_budget() -> None:
+def test_orchestrated_graph_empty_retrieval_stops_within_retry_budget() -> None:
     class EmptyRetriever:
         def __init__(self):
             self.calls = 0
@@ -161,12 +161,12 @@ def test_multi_agent_empty_retrieval_stops_within_retry_budget() -> None:
             return []
 
     retriever = EmptyRetriever()
-    nodes = multi_agent_graph.build_multi_agent_graph_nodes(
+    nodes = orchestrated_graph.build_orchestrated_graph_nodes(
         retriever=retriever,
         query_chain=FakeChain("new query"),
         answer_chain=FakeChain("fabricated answer"),
     )
-    graph = multi_agent_graph.build_multi_agent_rag_graph(
+    graph = orchestrated_graph.build_orchestrated_graph_rag_graph(
         nodes=nodes, checkpointer=InMemorySaver()
     )
     result = graph.invoke(
@@ -179,11 +179,11 @@ def test_multi_agent_empty_retrieval_stops_within_retry_budget() -> None:
     assert result["final"]["draft_answer"] is None
 
 
-def test_multi_agent_verifier_failure_is_fail_closed() -> None:
+def test_orchestrated_graph_verifier_failure_is_fail_closed() -> None:
     def failing_verifier(**kwargs):
         raise RuntimeError("provider failed")
 
-    result = multi_agent_graph.VerifierAgent(verifier=failing_verifier)(
+    result = orchestrated_graph.VerifierAgent(verifier=failing_verifier)(
         {"answer": "Draft.", "context": "Evidence.", "docs": FakeRetriever().invoke("")}
     )
 
@@ -202,13 +202,13 @@ def test_duplicate_unsupported_claims_cannot_break_canonical_response() -> None:
             }
         )
 
-    nodes = multi_agent_graph.build_multi_agent_graph_nodes(
+    nodes = orchestrated_graph.build_orchestrated_graph_nodes(
         retriever=FakeRetriever(),
         query_chain=FakeChain("query"),
         answer_chain=FakeChain("Draft answer."),
         verifier=verifier,
     )
-    graph = multi_agent_graph.build_multi_agent_rag_graph(
+    graph = orchestrated_graph.build_orchestrated_graph_rag_graph(
         nodes=nodes, checkpointer=InMemorySaver()
     )
     result = graph.invoke(
@@ -216,7 +216,7 @@ def test_duplicate_unsupported_claims_cannot_break_canonical_response() -> None:
         {"configurable": {"thread_id": "duplicate-claims"}},
     )
 
-    response = response_from_graph_final(result["final"], mode=RAGMode.multi_agent)
+    response = response_from_graph_final(result["final"], mode=RAGMode.orchestrated_graph)
     assert response.verification.unsupported_claims == ["Unsupported claim."]
     assert response.verification.verified is False
     assert response.draft_answer is None
@@ -243,13 +243,13 @@ def test_conflicting_duplicate_chunk_ids_cannot_be_assessed_or_approved() -> Non
         calls.append(evidence_chunk_ids)
         return fake_verifier(answer=answer, evidence=evidence, threshold=threshold)
 
-    nodes = multi_agent_graph.build_multi_agent_graph_nodes(
+    nodes = orchestrated_graph.build_orchestrated_graph_nodes(
         retriever=ConflictingRetriever(),
         query_chain=FakeChain("query"),
         answer_chain=FakeChain("The treatment reduced mortality."),
         verifier=verifier,
     )
-    graph = multi_agent_graph.build_multi_agent_rag_graph(
+    graph = orchestrated_graph.build_orchestrated_graph_rag_graph(
         nodes=nodes, checkpointer=InMemorySaver()
     )
     result = graph.invoke(
@@ -261,12 +261,12 @@ def test_conflicting_duplicate_chunk_ids_cannot_be_assessed_or_approved() -> Non
     assert final["draft_answer"] is None
     assert final["verified"] is False
     assert final["verification_verdict"] == "duplicate_evidence_identifiers"
-    response = response_from_graph_final(final, mode=RAGMode.multi_agent)
+    response = response_from_graph_final(final, mode=RAGMode.orchestrated_graph)
     assert response.next_action is None
     assert response.verification.verified is False
 
 
-def test_multi_agent_retry_clears_stale_assessment_after_empty_retrieval() -> None:
+def test_orchestrated_graph_retry_clears_stale_assessment_after_empty_retrieval() -> None:
     class FirstOnlyRetriever:
         def __init__(self):
             self.calls = 0
@@ -287,13 +287,13 @@ def test_multi_agent_retry_clears_stale_assessment_after_empty_retrieval() -> No
             }
         )
 
-    nodes = multi_agent_graph.build_multi_agent_graph_nodes(
+    nodes = orchestrated_graph.build_orchestrated_graph_nodes(
         retriever=FirstOnlyRetriever(),
         query_chain=FakeChain("new query"),
         answer_chain=FakeChain("Earlier draft."),
         verifier=rejected_verifier,
     )
-    graph = multi_agent_graph.build_multi_agent_rag_graph(
+    graph = orchestrated_graph.build_orchestrated_graph_rag_graph(
         nodes=nodes, checkpointer=InMemorySaver()
     )
     result = graph.invoke(
@@ -308,25 +308,25 @@ def test_multi_agent_retry_clears_stale_assessment_after_empty_retrieval() -> No
     assert final["verification_method"] is None
     assert final["verification_verdict"] is None
     assert final["verification_claims"] == []
-    response = response_from_graph_final(final, mode=RAGMode.multi_agent)
+    response = response_from_graph_final(final, mode=RAGMode.orchestrated_graph)
     assert response.verification.score is None
     assert response.verification.claims == []
     assert response.next_action is None
 
 
-def test_multi_agent_stream_distinguishes_model_assessment_from_approval() -> None:
-    nodes = multi_agent_graph.build_multi_agent_graph_nodes(
+def test_orchestrated_graph_stream_distinguishes_model_assessment_from_approval() -> None:
+    nodes = orchestrated_graph.build_orchestrated_graph_nodes(
         retriever=FakeRetriever(),
         query_chain=FakeChain("query"),
         answer_chain=FakeChain("Draft answer."),
         verifier=fake_verifier,
     )
-    adapter = MultiAgentModeAdapter(
-        multi_agent_graph.build_multi_agent_rag_graph(
+    adapter = OrchestratedGraphModeAdapter(
+        orchestrated_graph.build_orchestrated_graph_rag_graph(
             nodes=nodes, checkpointer=InMemorySaver()
         )
     )
-    request = RAGRequest(query="What is known?", mode=RAGMode.multi_agent)
+    request = RAGRequest(query="What is known?", mode=RAGMode.orchestrated_graph)
     items = list(adapter.stream(request, RunContext(run_id="stream-test")))
     progress = [item for item in items if isinstance(item, ProgressEvent)]
 
@@ -419,13 +419,13 @@ def test_untrustworthy_positive_verifier_payload_never_releases(assessment) -> N
             }
         )
 
-    nodes = multi_agent_graph.build_multi_agent_graph_nodes(
+    nodes = orchestrated_graph.build_orchestrated_graph_nodes(
         retriever=FakeRetriever(),
         query_chain=FakeChain("query"),
         answer_chain=FakeChain("Unsupported draft."),
         verifier=verifier,
     )
-    graph = multi_agent_graph.build_multi_agent_rag_graph(
+    graph = orchestrated_graph.build_orchestrated_graph_rag_graph(
         nodes=nodes, checkpointer=InMemorySaver()
     )
     final = graph.invoke(
@@ -459,14 +459,14 @@ def test_malformed_claims_fail_closed_without_error(claims) -> None:
             }
         )
 
-    result = multi_agent_graph.VerifierAgent(verifier=verifier)(
+    result = orchestrated_graph.VerifierAgent(verifier=verifier)(
         {"answer": "A", "context": "Evidence", "docs": FakeRetriever().invoke("")}
     )
     assert result["verified"] is False
 
 
 def test_stale_verified_state_cannot_bypass_finalization() -> None:
-    final = multi_agent_graph.finalize(
+    final = orchestrated_graph.finalize(
         {
             "answer": "Stale answer.",
             "verified": True,

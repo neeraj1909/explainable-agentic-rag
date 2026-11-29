@@ -18,14 +18,14 @@ from langgraph.checkpoint.memory import InMemorySaver
 from sklearn.feature_extraction.text import TfidfVectorizer
 from app.contracts import RAGMode, RAGRequest
 from app.graphs.agentic_rag_graph import RagGraphNodes, build_rag_graph
-from app.graphs.multi_agent_graph import (
+from app.graphs.orchestrated_graph import (
     OrchestratorAgent,
     QueryPlannerAgent,
     RetrieverAgent,
     ExplainerAgent,
     VerifierAgent,
-    MultiAgentGraphNodes,
-    build_multi_agent_rag_graph,
+    OrchestratedGraphNodes,
+    build_orchestrated_graph_rag_graph,
     finalize,
 )
 from app.rag.agentic_rag import make_retrieval_tool
@@ -34,7 +34,7 @@ from app.rag.mode_adapters import (
     TwoStepModeAdapter,
     AgenticModeAdapter,
     GraphModeAdapter,
-    MultiAgentModeAdapter,
+    OrchestratedGraphModeAdapter,
 )
 import app.rag.mode_adapters as mode_adapters
 from app.rag.splitter import split_documents
@@ -123,7 +123,7 @@ def systems(retriever):
     single = build_rag_graph(
         nodes=RagGraphNodes(retriever, answer, rewrite), checkpointer=InMemorySaver()
     )
-    nodes = MultiAgentGraphNodes(
+    nodes = OrchestratedGraphNodes(
         orchestrator=OrchestratorAgent(),
         query_planner=QueryPlannerAgent(rewrite),
         retriever=RetrieverAgent(retriever),
@@ -131,12 +131,14 @@ def systems(retriever):
         verifier=VerifierAgent(),
         finalizer=finalize,
     )
-    multi = build_multi_agent_rag_graph(nodes=nodes, checkpointer=InMemorySaver())
+    multi = build_orchestrated_graph_rag_graph(
+        nodes=nodes, checkpointer=InMemorySaver()
+    )
     return {
         RAGMode.two_step: TwoStepModeAdapter(retriever, answer),
         RAGMode.agentic: AgenticModeAdapter(ScriptedAgent(retriever)),
         RAGMode.graph: GraphModeAdapter(single),
-        RAGMode.multi_agent: MultiAgentModeAdapter(multi),
+        RAGMode.orchestrated_graph: OrchestratedGraphModeAdapter(multi),
     }
 
 

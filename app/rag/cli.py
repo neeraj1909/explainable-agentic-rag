@@ -10,12 +10,12 @@ from app.observability import setup_phoenix_tracing
 from app.rag.config import TOP_K
 from app.rag.compare import run_comparison
 
-RagMode = Literal["two-step", "agentic", "graph", "multi-agent", "compare"]
+RagMode = Literal["two-step", "agentic", "graph", "orchestrated-graph", "compare"]
 RAG_MODES: tuple[str, ...] = (
     "two-step",
     "agentic",
     "graph",
-    "multi-agent",
+    "orchestrated-graph",
     "compare",
 )
 
@@ -220,7 +220,7 @@ def format_canonical_response(response: RAGResponse) -> str:
         RAGMode.two_step: "2-Step RAG",
         RAGMode.agentic: "Agentic RAG",
         RAGMode.graph: "RAG Graph",
-        RAGMode.multi_agent: "Multi-Agent RAG",
+        RAGMode.orchestrated_graph: "Orchestrated Graph RAG",
         RAGMode.research_assistant: "Research Assistant",
     }
     lines = [titles[response.mode], "-" * 80, "Answer:", response.answer, ""]
@@ -330,18 +330,18 @@ def run_graph(
     )
 
 
-def run_multi_agent(
+def run_orchestrated_graph(
     query: str,
     k: int = TOP_K,
     *,
     max_retries: int = 2,
     thread_id: str | None = None,
 ) -> RAGResponse:
-    service = _build_service((RAGMode.multi_agent,), top_k=k)
+    service = _build_service((RAGMode.orchestrated_graph,), top_k=k)
     return service.answer(
         RAGRequest(
             query=query,
-            mode=RAGMode.multi_agent,
+            mode=RAGMode.orchestrated_graph,
             top_k=k,
             max_retries=max_retries,
             thread_id=thread_id,
@@ -388,8 +388,8 @@ def run_query(
             thread_id=thread_id,
         )
 
-    if mode == "multi-agent":
-        return run_multi_agent(
+    if mode == "orchestrated-graph":
+        return run_orchestrated_graph(
             query=query,
             k=k,
             max_retries=max_retries,

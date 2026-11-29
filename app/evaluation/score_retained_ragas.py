@@ -183,7 +183,7 @@ def summarize() -> dict:
         "attempt_records": len(records),
         "modes": {},
     }
-    for mode in ("two-step", "agentic", "graph", "multi-agent"):
+    for mode in ("two-step", "agentic", "graph", "orchestrated-graph"):
         group = [r for (_, m), r in successful.items() if m == mode]
         metrics = {}
         for name in (

@@ -1,4 +1,4 @@
-"""Collect and score multi-agent answers and explicitly unverified drafts.
+"""Collect and score orchestrated graph answers and explicitly unverified drafts.
 
 Use a fresh output directory for a new run. Collection and both scoring stages
 are resumable and retain failed attempts. Nothing in this module approves a
@@ -123,7 +123,7 @@ def run_collection(directory: Path, limit: int | None = None) -> None:
         "top_k": 5,
         "max_retries": 1,
         "reranker": settings.use_reranker,
-        "mode": "multi-agent",
+        "mode": "orchestrated-graph",
         "expected_cases": len(cases),
         "application_sha256": tree_digest(list((ROOT / "app").rglob("*.py"))),
         "corpus_sha256": tree_digest(list((ROOT / settings.docs_dir).glob("*.pdf"))),
@@ -140,20 +140,20 @@ def run_collection(directory: Path, limit: int | None = None) -> None:
         return
     llm = get_llm_client(settings=settings, streaming=False, temperature=0)
     service = build_default_rag_service(
-        modes=(RAGMode.multi_agent,),
+        modes=(RAGMode.orchestrated_graph,),
         top_k=5,
         checkpoint_file=directory / "checkpoints.db",
         llm=llm,
     )
     for case in remaining:
         start = time.perf_counter()
-        row = {"case": case, "mode": "multi-agent"}
+        row = {"case": case, "mode": "orchestrated-graph"}
         try:
             with get_openai_callback() as cb:
                 result = service.answer(
                     RAGRequest(
                         query=case["question"],
-                        mode=RAGMode.multi_agent,
+                        mode=RAGMode.orchestrated_graph,
                         top_k=5,
                         max_retries=1,
                         thread_id=f"draft-eval-{case['id']}-{uuid4()}",
@@ -244,7 +244,7 @@ async def score(
         if (
             case_id not in cases
             or case != cases[case_id]
-            or row["mode"] != "multi-agent"
+            or row["mode"] != "orchestrated-graph"
             or case_id in rows
         ):
             raise ValueError("invalid or duplicate collected result")
@@ -303,7 +303,7 @@ async def score(
             evidence = response.get("evidence", [])
             record = {
                 "case_id": case["id"],
-                "mode": "multi-agent",
+                "mode": row["mode"],
                 "answer_source": answer_source,
             }
             if stage == "custom":

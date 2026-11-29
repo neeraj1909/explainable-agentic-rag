@@ -142,7 +142,7 @@ class GraphModeAdapter:
 
 
 @dataclass(slots=True)
-class MultiAgentModeAdapter:
+class OrchestratedGraphModeAdapter:
     """Run the orchestrator-led graph behind the canonical boundary."""
 
     graph: Any
@@ -151,13 +151,13 @@ class MultiAgentModeAdapter:
         started = time.perf_counter()
         try:
             result = self.graph.invoke(
-                _multi_agent_inputs(request),
+                _orchestrated_graph_inputs(request),
                 _graph_config(request, context),
             )
             final = _graph_final(result)
             return response_from_graph_final(
                 final,
-                mode=RAGMode.multi_agent,
+                mode=RAGMode.orchestrated_graph,
                 latency_ms=_elapsed_ms(started),
             )
         finally:
@@ -171,9 +171,9 @@ class MultiAgentModeAdapter:
         try:
             yield from _stream_graph(
                 graph=self.graph,
-                inputs=_multi_agent_inputs(request),
+                inputs=_orchestrated_graph_inputs(request),
                 config=_graph_config(request, context),
-                mode=RAGMode.multi_agent,
+                mode=RAGMode.orchestrated_graph,
             )
         finally:
             _sync_checkpointer(self.graph)
@@ -515,7 +515,7 @@ def _stream_graph(
             ),
             verified=(
                 None
-                if mode is RAGMode.multi_agent
+                if mode is RAGMode.orchestrated_graph
                 else _optional_bool(
                     route.get("verified") if route else node_payload.get("verified")
                 )
@@ -555,7 +555,7 @@ def _single_graph_inputs(request: RAGRequest) -> dict[str, Any]:
     }
 
 
-def _multi_agent_inputs(request: RAGRequest) -> dict[str, Any]:
+def _orchestrated_graph_inputs(request: RAGRequest) -> dict[str, Any]:
     return {
         "question": request.query,
         "query": "",

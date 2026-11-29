@@ -27,7 +27,7 @@ def test_abstentions_skip_answer_metrics_and_successful_runs_resume(
     )
     rows = [
         ({"case": {"id": "a"}, "mode": "graph"}, sample, False),
-        ({"case": {"id": "b"}, "mode": "multi-agent"}, sample, True),
+        ({"case": {"id": "b"}, "mode": "orchestrated-graph"}, sample, True),
     ]
     context, answer = FakeMetric(), FakeMetric()
     suite = RagasMetricSuite(

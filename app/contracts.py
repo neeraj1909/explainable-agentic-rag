@@ -29,7 +29,7 @@ class RAGMode(str, Enum):
     two_step = "two-step"
     agentic = "agentic"
     graph = "graph"
-    multi_agent = "multi-agent"
+    orchestrated_graph = "orchestrated-graph"
     research_assistant = "research-assistant"
 
 
@@ -296,12 +296,12 @@ class RAGResponse(StrictContractModel):
     @model_validator(mode="after")
     def validate_evidence_links(self) -> Self:
         if self.draft_answer is not None and (
-            self.mode is not RAGMode.multi_agent
+            self.mode is not RAGMode.orchestrated_graph
             or self.next_action is not NextAction.human_review
             or self.verification.verified
         ):
             raise ValueError(
-                "a draft answer must be an unverified multi-agent response "
+                "a draft answer must be an unverified orchestrated-graph response "
                 "awaiting human review"
             )
         chunk_ids = [chunk.chunk_id for chunk in self.evidence]

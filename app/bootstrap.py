@@ -52,16 +52,16 @@ def build_default_rag_service(
 
     from app.config import get_llm_client
     from app.graphs.agentic_rag_graph import build_rag_graph, build_rag_graph_nodes
-    from app.graphs.multi_agent_graph import (
-        build_multi_agent_graph_nodes,
-        build_multi_agent_rag_graph,
+    from app.graphs.orchestrated_graph import (
+        build_orchestrated_graph_nodes,
+        build_orchestrated_graph_rag_graph,
         build_persistent_checkpointer,
     )
     from app.main import build_agent as build_research_agent
     from app.rag.agentic_rag import build_agentic_mode
     from app.rag.mode_adapters import (
         GraphModeAdapter,
-        MultiAgentModeAdapter,
+        OrchestratedGraphModeAdapter,
         ResearchAssistantModeAdapter,
     )
     from app.rag.retriever import build_attributed_retriever
@@ -71,7 +71,7 @@ def build_default_rag_service(
         RAGMode.two_step,
         RAGMode.agentic,
         RAGMode.graph,
-        RAGMode.multi_agent,
+        RAGMode.orchestrated_graph,
     }
     needs_llm = any(mode in local_modes for mode in selected_modes) or (
         RAGMode.research_assistant in selected_modes
@@ -114,7 +114,7 @@ def build_default_rag_service(
             stream=mode.stream,
         )
 
-    if RAGMode.multi_agent in selected_modes:
+    if RAGMode.orchestrated_graph in selected_modes:
         from app.tools.semantic_verification import (
             SemanticAssessment,
             SemanticVerifier,
@@ -130,7 +130,7 @@ def build_default_rag_service(
             resolved_verifier = SemanticVerifier(structured.invoke)
         else:
             resolved_verifier = build_semantic_verifier()
-        nodes = build_multi_agent_graph_nodes(
+        nodes = build_orchestrated_graph_nodes(
             k=top_k,
             retriever=resolved_retriever,
             llm=resolved_llm,
@@ -141,10 +141,10 @@ def build_default_rag_service(
             if checkpoint_file is not None
             else build_persistent_checkpointer()
         )
-        mode = MultiAgentModeAdapter(
-            build_multi_agent_rag_graph(nodes=nodes, checkpointer=checkpointer)
+        mode = OrchestratedGraphModeAdapter(
+            build_orchestrated_graph_rag_graph(nodes=nodes, checkpointer=checkpointer)
         )
-        handlers[RAGMode.multi_agent] = ModeHandler(
+        handlers[RAGMode.orchestrated_graph] = ModeHandler(
             answer=mode.answer,
             stream=mode.stream,
         )

@@ -5,11 +5,11 @@ from langchain_core.documents import Document
 from langgraph.checkpoint.memory import InMemorySaver
 
 from app.contracts import RAGMode, RAGRequest, RAGResponse
-from app.graphs.multi_agent_graph import (
-    build_multi_agent_graph_nodes,
-    build_multi_agent_rag_graph,
+from app.graphs.orchestrated_graph import (
+    build_orchestrated_graph_nodes,
+    build_orchestrated_graph_rag_graph,
 )
-from app.rag.mode_adapters import MultiAgentModeAdapter
+from app.rag.mode_adapters import OrchestratedGraphModeAdapter
 from app.schemas import NextAction
 from app.services.rag_service import ModeHandler, RAGService, RunContext
 from app.tools.semantic_verification import SemanticVerifier
@@ -46,16 +46,16 @@ def build_service(assessment, *, empty=False):
             raise assessment
         return assessment
 
-    nodes = build_multi_agent_graph_nodes(
+    nodes = build_orchestrated_graph_nodes(
         retriever=Retriever(empty=empty),
         query_chain=Chain("treatment"),
         answer_chain=Chain(ANSWER),
         verifier=SemanticVerifier(assess),
     )
-    graph = build_multi_agent_rag_graph(nodes=nodes, checkpointer=InMemorySaver())
-    adapter = MultiAgentModeAdapter(graph)
+    graph = build_orchestrated_graph_rag_graph(nodes=nodes, checkpointer=InMemorySaver())
+    adapter = OrchestratedGraphModeAdapter(graph)
     return RAGService(
-        mode_handlers={RAGMode.multi_agent: ModeHandler(adapter.answer, adapter.stream)},
+        mode_handlers={RAGMode.orchestrated_graph: ModeHandler(adapter.answer, adapter.stream)},
         run_context_provider=lambda request: RunContext(run_id="release-boundary"),
     )
 
@@ -69,7 +69,7 @@ def claim(status="supported", chunk_id="chunk-1"):
 
 
 def request():
-    return RAGRequest(query="What happened?", mode=RAGMode.multi_agent, max_retries=0)
+    return RAGRequest(query="What happened?", mode=RAGMode.orchestrated_graph, max_retries=0)
 
 
 def test_semantically_supported_answer_reaches_service_and_stream():

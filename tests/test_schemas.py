@@ -143,7 +143,7 @@ def test_canonical_response_round_trips_through_json():
         RAGMode.two_step,
         RAGMode.agentic,
         RAGMode.graph,
-        RAGMode.multi_agent,
+        RAGMode.orchestrated_graph,
     ],
 )
 def test_all_four_modes_share_request_and_response_contracts(mode):
@@ -248,9 +248,9 @@ def test_contract_rejects_unknown_schema_version():
         RAGResponse.model_validate(payload)
 
 
-def test_draft_cannot_be_present_without_pending_multi_agent_review():
+def test_draft_cannot_be_present_without_pending_orchestrated_graph_review():
     with pytest.raises(ValidationError, match="draft answer"):
-        RAGResponse(mode=RAGMode.multi_agent, answer="Answer", draft_answer="Draft")
+        RAGResponse(mode=RAGMode.orchestrated_graph, answer="Answer", draft_answer="Draft")
     with pytest.raises(ValidationError, match="draft answer"):
         RAGResponse(
             mode=RAGMode.two_step,

@@ -151,7 +151,7 @@ def test_runner_records_system_exceptions_and_continues() -> None:
 def test_runner_preserves_response_when_metric_scoring_fails() -> None:
     batch = run_evaluation(
         examples=examples()[:1],
-        systems=fake_systems((RAGMode.multi_agent,)),
+        systems=fake_systems((RAGMode.orchestrated_graph,)),
         metric_suite=FakeMetricSuite(failure=ValueError("judge unavailable")),
         repeat=1,
         generated_at=FIXED_TIME,
@@ -160,7 +160,7 @@ def test_runner_preserves_response_when_metric_scoring_fails() -> None:
     failed = batch.records[0]
     assert batch.manifest.status == "failed"
     assert failed.status == "failed"
-    assert failed.response == "multi-agent answer for Question one?"
+    assert failed.response == "orchestrated-graph answer for Question one?"
     assert failed.retrieved_contexts == ["Evidence for Question one?"]
     assert failed.error is not None
     assert failed.error.stage == "metrics"
@@ -241,7 +241,7 @@ def test_dry_run_makes_no_providers_or_output_directory(
         [
             "--modes",
             "two-step",
-            "multi-agent",
+            "orchestrated-graph",
             "--limit",
             "2",
             "--repeat",
@@ -258,7 +258,7 @@ def test_dry_run_makes_no_providers_or_output_directory(
 
     plan = json.loads(capsys.readouterr().out)
     assert exit_code == 0
-    assert plan["modes"] == ["two-step", "multi-agent"]
+    assert plan["modes"] == ["two-step", "orchestrated-graph"]
     assert plan["question_count"] == 2
     assert plan["repeat"] == 3
     assert plan["planned_run_count"] == 12
@@ -281,7 +281,7 @@ def test_two_question_four_mode_cli_smoke_is_offline(tmp_path: Path) -> None:
             "two-step",
             "agentic",
             "graph",
-            "multi-agent",
+            "orchestrated-graph",
             "--limit",
             "2",
             "--output-dir",
@@ -300,7 +300,7 @@ def test_two_question_four_mode_cli_smoke_is_offline(tmp_path: Path) -> None:
         RAGMode.two_step,
         RAGMode.agentic,
         RAGMode.graph,
-        RAGMode.multi_agent,
+        RAGMode.orchestrated_graph,
     ]
     assert manifest["succeeded_run_count"] == 8
     assert len(results.splitlines()) == 8
