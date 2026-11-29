@@ -1,4 +1,4 @@
-# Multi-agent automated release and evaluation
+# Orchestrated graph automated release and evaluation
 
 ## Plan Operator Contract (“Do next steps”)
 
@@ -6,7 +6,7 @@ Reopen this plan first. Resume at the earliest incomplete implementation checkbo
 
 ## Status Snapshot (2026-11-29)
 
-- Scope complete: supported multi-agent answers are automatically released; unsupported or unassessable answers are withheld. Human approval is not required for every answer.
+- Scope complete: supported orchestrated graph answers are automatically released; unsupported or unassessable answers are withheld. Human approval is not required for every answer.
 - Fresh live evaluation completed all 66 calls: 58 answers released and eight withheld. Custom automated judging and Ragas scored all 66 cases. AI judgments are not human ratings.
 - The full project suite passed: `uv run pytest -q` — 145 passed. Documentation and evaluation analysis were updated.
 - No deployment target is defined for this repository. The real-model evaluation exercised the available workflow boundary. Ongoing research limitations include dataset size, AI-judge reliability, and verifier calibration.
@@ -18,15 +18,15 @@ Reopen this plan first. Resume at the earliest incomplete implementation checkbo
 
 ## Goal / Why / Success Metrics
 
-- Release a multi-agent answer automatically only when semantic verification and evidence satisfy the release policy; otherwise return an explicit abstention or uncertainty outcome. Do not require human approval for each answer.
+- Release a orchestrated graph answer automatically only when semantic verification and evidence satisfy the release policy; otherwise return an explicit abstention or uncertainty outcome. Do not require human approval for each answer.
 - Evaluate generated answers and citations automatically against the existing 66 reviewed references, preserving provenance and reporting AI judgments as AI judgments.
 - Verify supported, contradiction, insufficient evidence, malformed/provider failure, and empty retrieval paths through appropriate tests and a real end-to-end run where available.
 
 ## Current State
 
-- `app/graphs/multi_agent_graph.py` orchestrates the workflow; `app/rag/mode_adapters.py` maps its state to the response contract.
-- `app/tools/semantic_verification.py` implements model-assisted claim verification. Existing evaluation is in `app/evaluation/evaluate_multi_agent_drafts.py` and `artifacts/evaluation/comparative-evaluation/analysis.md`.
-- The preceding multi-agent run retained 66 drafts and withheld final answers. Its custom and Ragas scores are automated judgments, not human assessment of outputs.
+- `app/graphs/orchestrated_graph.py` orchestrates the workflow; `app/rag/mode_adapters.py` maps its state to the response contract.
+- `app/tools/semantic_verification.py` implements model-assisted claim verification. Existing evaluation is in `app/evaluation/evaluate_orchestrated_graph_drafts.py` and `artifacts/evaluation/comparative-evaluation/analysis.md`.
+- The preceding orchestrated graph run retained 66 drafts and withheld final answers. Its custom and Ragas scores are automated judgments, not human assessment of outputs.
 - Risk: a model verifier can misclassify evidence; its result cannot establish truth. Fail closed on missing or invalid evidence and model errors.
 
 ## Implementation Blueprint
@@ -37,12 +37,12 @@ Reopen this plan first. Resume at the earliest incomplete implementation checkbo
 
 ### Phase 1 — Core implementation
 
-- [x] Update `app/graphs/multi_agent_graph.py` and response mapping as needed to release supported answers automatically and explicitly abstain on unsupported or unassessable answers; preserve evidence and verification status.
+- [x] Update `app/graphs/orchestrated_graph.py` and response mapping as needed to release supported answers automatically and explicitly abstain on unsupported or unassessable answers; preserve evidence and verification status.
 - [x] Add focused tests for the release policy and failure paths; 34 focused tests passed.
 
 ### Phase 2 — Evaluation and documentation
 
-- [x] Run or adapt `app/evaluation/evaluate_multi_agent_drafts.py` against the same 66 references; retain per-case responses, automated answer and citation judgments, metrics, settings, and provenance. Record errors and coverage accurately.
+- [x] Run or adapt `app/evaluation/evaluate_orchestrated_graph_drafts.py` against the same 66 references; retain per-case responses, automated answer and citation judgments, metrics, settings, and provenance. Record errors and coverage accurately.
 - [x] Update `README.md` and `artifacts/evaluation/comparative-evaluation/analysis.md` with current behavior and measured outcomes; clearly distinguish historical drafts, new releases, and automated versus human review.
 
 ### Phase 3 — Validation and handoff
