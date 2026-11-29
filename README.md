@@ -10,14 +10,11 @@ The evaluation uses **66 questions and reference answers** grounded in six resea
 
 | Workflow | Context precision | Context recall | Faithfulness | Factual correctness | Answer relevancy | Answers scored |
 |---|---:|---:|---:|---:|---:|---:|
-| Two-step | 61.4% | 78.8% | 85.9% | 19.2% | 76.2% | 59/66 |
-| Agentic | 60.3% | 94.7% | 70.7% | 21.4% | 79.4% | 66/66 |
-| Graph | 64.0% | 84.1% | 85.9% | 23.2% | 76.0% | 62/66 |
-| Multi-agent | 66.1% | 84.8% | 81.7% | 16.6% | 77.5% | 57/66 |
+| Orchestrated graph | 66.1% | 84.8% | 81.7% | 16.6% | 77.5% | 57/66 |
 
 **Context precision** measures how well the retrieved chunks are ranked for usefulness; **context recall** measures how much of the reference answer is supported by the retrieved context. **Faithfulness** measures whether answer claims are supported by that context. Factual correctness compares an answer with the reference, while answer relevancy measures whether it addresses the question.
 
-The multi-agent scores come from a separate run under the current release policy, so this table is not a controlled head-to-head comparison. The workflow marked 58 responses verified and withheld eight; the automated judge classified nine responses as abstentions, including one marked verified. Full abstentions are excluded from answer metrics. In a checked case, Ragas factual correctness scored an answer containing the correct reference fact as zero because it grouped that fact with additional details; these scores need calibration before being interpreted as an accuracy rate. The dataset is small and correlated, and the judge uses the same model family as the generator. Generated answers and citations were assessed automatically, not independently human-rated.
+The table reports the latest run under the current release policy; other workflows were evaluated separately and are not shown as a controlled head-to-head comparison. The workflow marked 58 responses verified and withheld eight; the automated judge classified nine responses as abstentions, including one marked verified. Full abstentions are excluded from answer metrics. In a checked case, Ragas factual correctness scored an answer containing the correct reference fact as zero because it grouped that fact with additional details; these scores need calibration before being interpreted as an accuracy rate. The dataset is small and correlated, and the judge uses the same model family as the generator. Generated answers and citations were assessed automatically, not independently human-rated.
 
 The [evaluation analysis](artifacts/evaluation/comparative-evaluation/analysis.md) explains dataset creation, metrics, results, failure cases, costs, and limitations. It also records the custom-judge results and links to the underlying data.
 
@@ -45,13 +42,15 @@ flowchart LR
 | `two-step` | Retrieves evidence once and generates an answer from it. |
 | `agentic` | Lets a model use a retrieval tool, potentially making multiple searches. |
 | `graph` | Runs retrieval, generation, verification, retries, and review routing as a stateful workflow. |
-| `multi-agent` | Routes among planner, retriever, explainer, and verifier roles in a shared graph. |
+| `orchestrated-graph` | Uses a rule-based orchestrator to route among retrieval, generation, and verification roles in a shared graph. |
+
+The orchestrated graph uses role-specific nodes and shared state. Its orchestrator follows fixed Python rules; the roles are not independent autonomous agents or separate services. Historical evaluation files use the current workflow name while preserving run dates and measured results; the evaluations were not rerun for the rename.
 
 ## Explainability and guardrails
 
 Responses can include source and page references, evidence chunks, retrieval scores, route history, verification details, and a next action. These help a reader inspect the evidence and workflow; a citation or trace alone does not prove that a claim is supported.
 
-The multi-agent verifier uses a model to assess claims against retrieved evidence. A supported answer is released with `verified=true`; missing evidence, invalid chunk identifiers, contradictions, and assessment failures lead to an abstention with `verified=false`. No human approval is required for this workflow. The model's assessment can be wrong, so verification is a signal rather than a guarantee of truth. The single-graph workflow can expose a draft while review is pending, so consumers must respect its `next_action`. Two-step and agentic workflows do not use that graph review gate.
+The orchestrated graph verifier uses a model to assess claims against retrieved evidence. A supported answer is released with `verified=true`; missing evidence, invalid chunk identifiers, contradictions, and assessment failures lead to an abstention with `verified=false`. No human approval is required for this workflow. The model's assessment can be wrong, so verification is a signal rather than a guarantee of truth. The single-graph workflow can expose a draft while review is pending, so consumers must respect its `next_action`. Two-step and agentic workflows do not use that graph review gate.
 
 ## Getting started
 
@@ -79,7 +78,7 @@ PHOENIX_ENABLED=false uv run python -m app.rag.cli \
 PHOENIX_ENABLED=false uv run python -m app.rag.cli \
   --mode graph --query "What are the main stages of SafeSpeech?" --json
 PHOENIX_ENABLED=false uv run python -m app.rag.cli \
-  --mode multi-agent --query "What are the main stages of SafeSpeech?" --json
+  --mode orchestrated-graph --query "What are the main stages of SafeSpeech?" --json
 ```
 
 Model and embedding calls use the configured OpenAI account. The indexed PDFs and retrieved passages can be sent to the provider as part of those calls.
@@ -93,12 +92,12 @@ PHOENIX_ENABLED=false uv run python -m app.evaluation.offline_probe \
   --output /tmp/rag-offline-results.jsonl
 ```
 
-The multi-agent draft evaluator can collect responses, apply the custom judge, and score them with Ragas. Use a new output directory for each configuration; these commands call OpenAI and may incur charges.
+The orchestrated graph evaluator can collect responses, apply the custom judge, and score them with Ragas. Use a new output directory for each configuration; these commands call OpenAI and may incur charges.
 
 ```bash
-uv run python -m app.evaluation.evaluate_multi_agent_drafts collect --output-dir evaluation/multi-agent
-uv run python -m app.evaluation.evaluate_multi_agent_drafts custom --output-dir evaluation/multi-agent
-uv run python -m app.evaluation.evaluate_multi_agent_drafts ragas --output-dir evaluation/multi-agent
+uv run python -m app.evaluation.evaluate_orchestrated_graph_drafts collect --output-dir evaluation/orchestrated-graph
+uv run python -m app.evaluation.evaluate_orchestrated_graph_drafts custom --output-dir evaluation/orchestrated-graph
+uv run python -m app.evaluation.evaluate_orchestrated_graph_drafts ragas --output-dir evaluation/orchestrated-graph
 ```
 
 ## Project structure
@@ -108,7 +107,7 @@ app/
 ├── bootstrap.py, config.py        # dependency composition and settings
 ├── contracts.py, services/, ports/ # shared request/response and interfaces
 ├── rag/                           # PDF loading, retrieval, workflows, adapters
-├── graphs/                        # single-graph and multi-agent workflows
+├── graphs/                        # single-graph and orchestrated workflows
 ├── tools/                         # retrieval, attribution, semantic verification
 ├── evaluation/                    # datasets, runners, metrics, offline probes
 ├── observability.py               # Phoenix / OpenTelemetry tracing
