@@ -21,7 +21,7 @@ os.environ['OPENAI_EMBEDDING_MODEL']=os.environ.get('RAG_EVAL_EMBEDDING', 'text-
 from app.bootstrap import build_default_rag_service
 from app.contracts import RAGMode, RAGRequest
 from langchain_community.callbacks.manager import get_openai_callback
-modes=(RAGMode.two_step, RAGMode.agentic, RAGMode.graph, RAGMode.multi_agent)
+modes=(RAGMode.two_step, RAGMode.agentic, RAGMode.graph, RAGMode.orchestrated_graph)
 examples=[json.loads(s) for s in Path(a.dataset).read_text().splitlines()][:a.limit]
 start=time.perf_counter()
 service=build_default_rag_service(modes=modes,top_k=4,checkpoint_file=Path('/tmp') / f'rag-compare-{os.getpid()}.db',llm=None)
@@ -30,13 +30,13 @@ lock=threading.Lock()
 def run(case, mode):
     begin=time.perf_counter(); row={'case':case,'mode':mode.value}
     try:
-        # The file-backed multi-agent saver is a demo and does not advertise concurrent writes.
+        # The file-backed orchestrated-graph saver is a demo and does not advertise concurrent writes.
         def invoke():
             with get_openai_callback() as cb:
                 response=service.answer(RAGRequest(query=case['question'],mode=mode,top_k=4,max_retries=1,thread_id=f"eval-{os.getpid()}-{case['id']}-{mode.value}"))
                 usage={'prompt_tokens':cb.prompt_tokens,'completion_tokens':cb.completion_tokens,'total_tokens':cb.total_tokens,'callback_cost_usd':cb.total_cost}
             return response,usage
-        if mode is RAGMode.multi_agent:
+        if mode is RAGMode.orchestrated_graph:
             with lock: response,usage=invoke()
         else: response,usage=invoke()
         expected=set(case['sources']); found={e.source for e in response.evidence if e.source}

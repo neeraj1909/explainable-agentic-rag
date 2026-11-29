@@ -151,7 +151,7 @@
           }
         ]
       },
-      "multi-agent": {
+      "orchestrated-graph": {
         "runs": 53,
         "success": 53,
         "errors": {},
@@ -327,7 +327,7 @@
           }
         ]
       },
-      "multi-agent": {
+      "orchestrated-graph": {
         "runs": 53,
         "success": 53,
         "errors": {},

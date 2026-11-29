@@ -13,7 +13,7 @@
   "top_k": 5,
   "max_retries": 1,
   "reranker": false,
-  "mode": "multi-agent",
+  "mode": "orchestrated-graph",
   "expected_cases": 66,
   "application_sha256": "ce6c243bc324825647e919a761498f7e1c60393ccc3a320fff3b3a3c8eb09ab9",
   "corpus_sha256": "ed6a0aee2ca6cfa8c0bed9a8cb313ceb47df3522bffdefc958c8e8d4a2a731e1"

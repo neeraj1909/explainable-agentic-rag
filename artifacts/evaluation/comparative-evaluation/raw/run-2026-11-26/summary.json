@@ -116,7 +116,7 @@
       "judge_prompt_tokens": 106400,
       "judge_completion_tokens": 6135
     },
-    "multi-agent": {
+    "orchestrated-graph": {
       "runs": 66,
       "success": 66,
       "source_hit": 66,

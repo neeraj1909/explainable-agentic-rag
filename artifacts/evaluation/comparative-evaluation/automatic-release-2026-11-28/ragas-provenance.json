@@ -1,10 +1,10 @@
 {
-  "responses_sha256": "5566580774e952308a10c7bd7093d2bcc3763cf2518646299932be774dd2c93d",
+  "responses_sha256": "e957fde7a32eb3b9adf7841582c5a446c5e0fdfec20a69bf13a3f35fb8b2a5e0",
   "references_sha256": "23bf417a107866f2421ebc02a91a0116d3340ef18f85868c26f1cfa5f357b387",
   "chat_model": "gpt-5.6-sol",
   "embedding_model": "text-embedding-3-large",
   "expected_cases": 66,
   "stage": "ragas",
   "ragas_version": "0.4.3",
-  "custom_labels_sha256": "2528fa3b3764188e6f7cefe6706c031199e11571fd35fb96fd3ee6ce390b856d"
+  "custom_labels_sha256": "0fdbf0de5cab5ce60a98fa785e8a9ec231bcaee952dd685f27bb98b8c5326d32"
 }

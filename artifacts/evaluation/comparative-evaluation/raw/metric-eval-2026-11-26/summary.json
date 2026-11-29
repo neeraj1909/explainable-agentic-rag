@@ -92,7 +92,7 @@
       "answer_claims_supported": 188,
       "answered": 62
     },
-    "multi-agent": {
+    "orchestrated-graph": {
       "cases": 66,
       "context_precision_macro": 0.3545,
       "context_precision_denominator": 66,

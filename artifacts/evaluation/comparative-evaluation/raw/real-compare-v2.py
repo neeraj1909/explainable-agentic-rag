@@ -8,7 +8,7 @@ p.add_argument('--dataset', required=True)
 p.add_argument('--output', required=True)
 p.add_argument('--limit', type=int, default=50)
 p.add_argument('--workers', type=int, default=4)
-p.add_argument('--modes', nargs='+', default=['two-step','agentic','graph','multi-agent'])
+p.add_argument('--modes', nargs='+', default=['two-step','agentic','graph','orchestrated-graph'])
 a=p.parse_args()
 repo=Path(a.repo).resolve(); os.chdir(repo); sys.path.insert(0, str(repo))
 os.environ['PHOENIX_ENABLED']='false'
@@ -36,13 +36,13 @@ lock=threading.Lock()
 def run(case, mode):
     begin=time.perf_counter(); row={'case':case,'mode':mode.value}
     try:
-        # The file-backed multi-agent saver is a demo and does not advertise concurrent writes.
+        # The file-backed orchestrated-graph saver is a demo and does not advertise concurrent writes.
         def invoke():
             with get_openai_callback() as cb:
                 response=service.answer(RAGRequest(query=case['question'],mode=mode,top_k=top_k,max_retries=1,thread_id=f"eval-{os.getpid()}-{case['id']}-{mode.value}"))
                 usage={'prompt_tokens':cb.prompt_tokens,'completion_tokens':cb.completion_tokens,'total_tokens':cb.total_tokens,'callback_cost_usd':cb.total_cost}
             return response,usage
-        if mode is RAGMode.multi_agent:
+        if mode is RAGMode.orchestrated_graph:
             with lock: response,usage=invoke()
         else: response,usage=invoke()
         expected=set(case['sources']); found={e.source for e in response.evidence if e.source}

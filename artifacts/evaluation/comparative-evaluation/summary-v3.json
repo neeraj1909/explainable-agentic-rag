@@ -80,7 +80,7 @@
         "metadata_complete": 66,
         "route_present": 0
       },
-      "multi-agent": {
+      "orchestrated-graph": {
         "runs": 66,
         "success": 66,
         "errors": {},
@@ -184,7 +184,7 @@
         "metadata_complete": 66,
         "route_present": 0
       },
-      "multi-agent": {
+      "orchestrated-graph": {
         "runs": 66,
         "success": 66,
         "errors": {},
@@ -214,7 +214,7 @@
   "caveats": [
     "Questions and references were AI authored and independently AI reviewed, not human adjudicated.",
     "Page match only establishes page presence, not entailment; quote match requires normalized literal substring in one returned chunk.",
-    "Service latency is wall-clock under concurrent shared host load; multi-agent runs were serialized at the file checkpoint boundary.",
+    "Service latency is wall-clock under concurrent shared host load; orchestrated-graph runs were serialized at the file checkpoint boundary.",
     "Chat cost estimate assumes all prompt tokens uncached at $4/million and output tokens at $20/million. Excludes embeddings, judge and superseded runs, and is not billing."
   ]
 }

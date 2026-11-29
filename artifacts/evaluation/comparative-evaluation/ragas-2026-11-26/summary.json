@@ -80,7 +80,7 @@
         }
       }
     },
-    "multi-agent": {
+    "orchestrated-graph": {
       "cases": 66,
       "abstentions": 66,
       "metrics": {

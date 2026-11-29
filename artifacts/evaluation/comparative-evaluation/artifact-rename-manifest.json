@@ -1,0 +1,242 @@
+{
+  "description": "Historical evaluation artifacts were relabeled for the workflow rename without rerunning the experiments. Values and original runtime fingerprints are preserved. Original file hashes refer to repository revision 10ae59a before this migration. Updated references describe transformed artifacts.",
+  "source_git_revision": "10ae59a",
+  "files": {
+    "artifacts/evaluation/comparative-evaluation/automatic-release-2026-11-28/custom-provenance.json": {
+      "original_sha256": "83131395b7a1d9571206c1bf395cc28e7280a9bb6bf950a9506cf458c0861610",
+      "transformed_sha256": "b397cc37dee0fc7d0427db9e2852e3c231187b46ddefb776ebc15d14bf95f8b5"
+    },
+    "artifacts/evaluation/comparative-evaluation/automatic-release-2026-11-28/custom.jsonl": {
+      "original_sha256": "2528fa3b3764188e6f7cefe6706c031199e11571fd35fb96fd3ee6ce390b856d",
+      "transformed_sha256": "0fdbf0de5cab5ce60a98fa785e8a9ec231bcaee952dd685f27bb98b8c5326d32"
+    },
+    "artifacts/evaluation/comparative-evaluation/automatic-release-2026-11-28/ragas-provenance.json": {
+      "original_sha256": "5858536e26d70ec64e43855eb4a002d06a19dec0be52a8bddbed441329fefcf8",
+      "transformed_sha256": "918434abbb48998f87dfe9775b80443b7ada113a0d72ab7cc4992b2abfd8e521"
+    },
+    "artifacts/evaluation/comparative-evaluation/automatic-release-2026-11-28/ragas.jsonl": {
+      "original_sha256": "6896f02108cfe81ff9c4fb52bb9873e98c3ee1a629145b3a67ea8770c813772e",
+      "transformed_sha256": "059bb6272e8afaf64e02bc8ee9b24a092e2df73079320253c3f63625bff7d204"
+    },
+    "artifacts/evaluation/comparative-evaluation/automatic-release-2026-11-28/responses-provenance.json": {
+      "original_sha256": "2ee1e231b82e045ae0923531ec579df989e37fdf101926fc9eae0fd792ff61cc",
+      "transformed_sha256": "d183eac09b57ea2b2c27b75358bd950e8660e90cdebd9d3b4d2108cf05d2e332"
+    },
+    "artifacts/evaluation/comparative-evaluation/automatic-release-2026-11-28/responses.jsonl": {
+      "original_sha256": "5566580774e952308a10c7bd7093d2bcc3763cf2518646299932be774dd2c93d",
+      "transformed_sha256": "e957fde7a32eb3b9adf7841582c5a446c5e0fdfec20a69bf13a3f35fb8b2a5e0"
+    },
+    "artifacts/evaluation/comparative-evaluation/provenance-v2.json": {
+      "original_sha256": "19a19c0f6949e8f37f2397a25ec70f92e2820afd16b20e4cb30db5211c2a9a9e",
+      "transformed_sha256": "bc05ed3911be2820299edeb28d8ccd48f3f706c944e72ef3e101dffb89f176f1"
+    },
+    "artifacts/evaluation/comparative-evaluation/provenance-v3.json": {
+      "original_sha256": "2d689fdd448b01f27cbdac063648013563103d41cb6aaf7d393962216449b0fb",
+      "transformed_sha256": "7c40fcacef0be676e28c8a703fbadd49ee984f4db6781aa700fe3db87696782c"
+    },
+    "artifacts/evaluation/comparative-evaluation/ragas-2026-11-26/provenance.json": {
+      "original_sha256": "f5d427b87bbe0361cad804343e37e355a28841c1305905185be07df5f6c7e591",
+      "transformed_sha256": "eadd1258b84a943c64666a9c972eea345ab99cd112dab65365f2e27356fea7ef"
+    },
+    "artifacts/evaluation/comparative-evaluation/ragas-2026-11-26/scores.jsonl": {
+      "original_sha256": "4ee0b27679fd472d37e554b1e5502085785d95935ad0c13e2cdf8ad1ae9e8aee",
+      "transformed_sha256": "9996988082a58e5baecd8957bab800916a08e40e4ceeb59b752550f2f0143d79"
+    },
+    "artifacts/evaluation/comparative-evaluation/ragas-2026-11-26/summary.json": {
+      "original_sha256": "280d1de166b44e508d402e324cc85a9ad28d78ee74c13f17f542a8a74d9246f0",
+      "transformed_sha256": "7c06dc826a0bd7d4b3e506ab7acf516326bb853a19b5d3d82eb0641de15d0fa4"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/after-v2.jsonl": {
+      "original_sha256": "27a1a29dbadb8ab213ddde85cbc4d69df1927f7b195349efd84c1ee31d7f9bb7",
+      "transformed_sha256": "749bf7f6cad3fa6e1d83d4215f282d934cc905d37b5053404aa908d0ec0de709"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/after-v2.log": {
+      "original_sha256": "23242420718e464265d55783ca3279f9e9b097b67cfdd50479b909c63e96ab8e",
+      "transformed_sha256": "eb6017066557fe371895a172055e43700c7c1313b1d2c6b7ced73bf5fd23a8e3"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/after-v2.partial.jsonl": {
+      "original_sha256": "b4b91bb0be173b89ad70afeadd4a8926e31e7d8e132f578f0d54d86be2f60788",
+      "transformed_sha256": "c8e8064db0354f9a249cb017e15d321deecdcde6d95f5b2f93be79706962bfdb"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/after-v3.jsonl": {
+      "original_sha256": "347f186a556fff9b123d0f9ce16128ed801cd75ff172bd55d5f0757be3390198",
+      "transformed_sha256": "74d7273cd9f25862356d8ae8714587af82c15acb45be08ed4686844e2206426a"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/after-v3.log": {
+      "original_sha256": "caa56c5bbdba86d10c7082c5c148236385e903350f850cb826da7ace3c54187a",
+      "transformed_sha256": "c7c3e32e2280a54e64f225dbac0de0b84ef0a4acf5a4a9679e21382844c66580"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/after.partial.jsonl": {
+      "original_sha256": "38cd0102544983f704e68f6d357291cd7ecc03c98fe654052d9bfa64b8f577f9",
+      "transformed_sha256": "65ab85411db3158b8b16d2995898a214fa64b4408784673d0e9c67ef9e85dbf7"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/aggregate-v3.py": {
+      "original_sha256": "b63bc04a3e1d3e5f1ed0bffc5febd841efb942fb8cc2c0db78a22ec6faa80371",
+      "transformed_sha256": "ba3bf566579fe9b635e16a57941879fbaeacab970d2a68b4e66ecfc5983917c0"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/baseline-v2-corrected.jsonl": {
+      "original_sha256": "8099bdc428b8442831f141206eedf3c0d1e7a2ba54ffb1bd144b52d523edc9c8",
+      "transformed_sha256": "7e133507eb5a32492319662d14417df7f491040f2c250a61dbf8f6918731179d"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/baseline-v2.jsonl": {
+      "original_sha256": "5a7e688b2a3789092a49a2f7cecd3caf1d5fa246f555ceb5405c6d5d5536019e",
+      "transformed_sha256": "58efad4ffc5c222998d3e543650a3b04f014bce6b33a807e953f34f14b36dacb"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/baseline-v2.log": {
+      "original_sha256": "ad1bc530a7cef3e3d88a3f656ccf7eaf6aef9fc5dd8c0638906da4318e7d28c1",
+      "transformed_sha256": "a004556710b30df146200254325f9d2a272a3d5acd57bd36f1bae6834586f0ef"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/baseline-v2.partial.jsonl": {
+      "original_sha256": "3fb4252eaec13585bfe0cd43f5357a7da06c2af80571150257e0bd9dca8e1d07",
+      "transformed_sha256": "8fa8ad2367577c39f1599238652db6e6d334dcd3e50f27186ed7c7a4e47c46cb"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/baseline-v3.jsonl": {
+      "original_sha256": "eefa907476e3183f702d910deb31db715c1561c4ced846000d84130e8095b8fb",
+      "transformed_sha256": "e6bdc668a64b042d961b6f1339965c552670857d26f981b37b58b61374fba413"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/baseline-v3.log": {
+      "original_sha256": "f888e36210c499197d09e3aaec9c822f662009f365d0a378ef6bc1df1c399cc3",
+      "transformed_sha256": "2852aacf3132d80b1f22e1e316965adcf167919fc659f505e905ee845d3dc1fd"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/baseline.partial.jsonl": {
+      "original_sha256": "cc4848a5ee83a4b9e0340bb6a8ca105cb23f83727c138299aa37ad217c012056",
+      "transformed_sha256": "c81fcc8f4a7934e6646211b149379c7504561d496fd8aadd1971a23aecc7b7ac"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/judge-calibration-initial.jsonl": {
+      "original_sha256": "9b8d6fe34b0ee8c297f58ea47737b0bdacfea3999e7ac3e9c8eb27f28676770a",
+      "transformed_sha256": "ea75604547d7dd8cc8642bb3c93f223d93a9b90486789dcc7f4344c451522f07"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/judge-calibration-revised.jsonl": {
+      "original_sha256": "730934b69c26e82a9d395b28aadd1dab0036418646b324a0d33af980545bd5e4",
+      "transformed_sha256": "056ce11a0c187fc46149513332d30ea99b8dbfecbb1853ed46fce02058a54dc3"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/judgments-after-v3.jsonl": {
+      "original_sha256": "1a1940fccd70cebba4e39f56cef836ccb625e7d7750825f8c22747adf074dc99",
+      "transformed_sha256": "1149e1b089dfbf2ac9bd5848ed419191541d7d0c477f242fd98541ca954623ba"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/judgments-after.jsonl": {
+      "original_sha256": "3ba8b08055bb743fe02cd2dcdde2e6347aed6bc3cad1bbef4c1b94dadc394704",
+      "transformed_sha256": "7d1d65c01e5930f2cf29652c5feefbad902984f4be97d10620d1cb798543a7b9"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/judgments-baseline-v3.jsonl": {
+      "original_sha256": "4b6e834b33b88afe420d5b386babd7e70fc92cf7872e9583de0e75dfe0f89f9b",
+      "transformed_sha256": "eb00e0ae0aba5a666dedb2d5facca604d5ac469610775c69ab0f9739275340d3"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/judgments-baseline.jsonl": {
+      "original_sha256": "27ba6415bfced6eb935920d5e200f9b2113bab2318379ec670ea4e0d7ad67a82",
+      "transformed_sha256": "eb9e941086388a247610a93c71633e23871dac1bac7ba561655e0c5318ec1d3f"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/metric-eval-2026-11-26/aggregate.json": {
+      "original_sha256": "5463d48ccf64f9cd24787d1b166ef97fa177b8c41ac5a4479dd884cd9f898d0d",
+      "transformed_sha256": "ef7cea28e1b43dc68a6d6981e5f528464536f3adb3c420180451d1517b4b1a9c"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/metric-eval-2026-11-26/judgments.jsonl": {
+      "original_sha256": "bb9c762aa6c5335d5d7a898dd4d94b979eae09804e9d00f435d3331e79ddd846",
+      "transformed_sha256": "adb5eab5b11df4ba802518fa7112b1515b77ac4420c46b52d7d0f61ad96c6ebe"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/metric-eval-2026-11-26/provenance.json": {
+      "original_sha256": "77da13ada89a8776ce5059951a8a6e30baa3e136b6de221c63269d98ac5ca063",
+      "transformed_sha256": "1458d94eab188c2b78445202c6a19b22882be456c22d860c01b3ae9c711d2eb0"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/metric-eval-2026-11-26/run.log": {
+      "original_sha256": "28972b9bed8fb9619f5a0698fc1197d1a5c7aaa53e00a0fa7c4d2c0d93c04eb7",
+      "transformed_sha256": "8c8dd3d8688d5aac922a244777ee9b769f4ae9c2da90f39824475e3e10c6fdfb"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/metric-eval-2026-11-26/summarize.py": {
+      "original_sha256": "3633c7e6befdf20a2e8ad93e41fb9f44396ec48297ff9ff1214e4a0caaeabdc9",
+      "transformed_sha256": "6c6dd6553676d769453786a5140758028dfdec062c3816e49b02ae68b29a3f55"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/metric-eval-2026-11-26/summary.json": {
+      "original_sha256": "c5ea33ca2720133cc145b6bbb68789c48a6cd99eaa591edcad53c3c0c36462ba",
+      "transformed_sha256": "b80ffa82d765f1e49420713321d7372421de742571a12e00808697707a8ca2b2"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/rag-eval-after-bounded-results.jsonl": {
+      "original_sha256": "794667d2faa240800d1b9975cec990a02b9296eaa30cccf30db192ac8e748629",
+      "transformed_sha256": "fa0d71a7ec17bb839eaf5f391519fd11770845db986714fd107127bb5e44b103"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/rag-eval-baseline-results.jsonl": {
+      "original_sha256": "513dadd36ec2c0dd3a6f5f79241dc707b5c7f9b2f47addc7f1e96677e8471c62",
+      "transformed_sha256": "2b9d0b311b1d1172903359de0891e2570164e155c396b2abc6d41ccf01fb7d29"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/real-compare-v2.py": {
+      "original_sha256": "fc77b10a0d2a7825bc8ff5fe7264c156f9392b06daec198493fc6e46df664e72",
+      "transformed_sha256": "2b2afeefd5e29746d09b313547023e945c25f48f0ac643bc5d9637c098d2d911"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/real-compare-v3.py": {
+      "original_sha256": "fc77b10a0d2a7825bc8ff5fe7264c156f9392b06daec198493fc6e46df664e72",
+      "transformed_sha256": "2b2afeefd5e29746d09b313547023e945c25f48f0ac643bc5d9637c098d2d911"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/real_compare.py": {
+      "original_sha256": "c8e592b5fceff16444e0e303c9e88fdd74b9948bfb4517c5b34996ea34b718ff",
+      "transformed_sha256": "b599d872c3ef8606b2daa36f76ba09cbba1bff07733944205ea6f14376bc67cd"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/run-2026-11-26/judge.log": {
+      "original_sha256": "4bdd12f7f17a424b242b56127f8854120f27be1999f61cabc1ef27a327dedab4",
+      "transformed_sha256": "822955f110fcc532643f556c16e4aae14ebfa1bd293c4bc55a36e23453df18e4"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/run-2026-11-26/judgments.jsonl": {
+      "original_sha256": "3d34fff91ab87d6e5cfa738409763be5d42ca35b5420710a847b5f000a89ef2e",
+      "transformed_sha256": "f23a31e05a8272b341ec16eba0dc088ced74219fcd66cceb61e19614e2a40d1d"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/run-2026-11-26/results.jsonl": {
+      "original_sha256": "3cce9065891c8f951d1426b165c6211017cd32aed6ed4fc48acd94c8d8c318d1",
+      "transformed_sha256": "fcb4de3079e6506c784cb25088c41188870a175144737e23e8c3214db15d67f2"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/run-2026-11-26/run.log": {
+      "original_sha256": "cf3f06620c3122b40952f80762d88141a4664190e1441c36700145dc8354c438",
+      "transformed_sha256": "a3fbb61233a930a02a91c5fb82a2286e7daa94d0f67125963690995f09f75f14"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/run-2026-11-26/summary.json": {
+      "original_sha256": "e81a244d98e1faca1061f4a30195a0be67ea84e37e4edf69dab247d1f3fb4826",
+      "transformed_sha256": "fa3969dbededd0214791ef37c611a9f64342331adcb041ccc64eb02fa3c5ab4b"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/superseded-after-gpt-4o-mini.jsonl": {
+      "original_sha256": "31f5e489a83d16e1cc18a5df8cb637c8d39489e8a855d2e2c58352be5775aaaa",
+      "transformed_sha256": "b08a7437803469f79b6e0b33a1d3f900b49c5b2d9602f8edf65a0d6df7538435"
+    },
+    "artifacts/evaluation/comparative-evaluation/raw/superseded-baseline-gpt-4o-mini.jsonl": {
+      "original_sha256": "41b50f122d1c5c312dc5e6305851b146145ee9b41068bde077542c387ddbdfdf",
+      "transformed_sha256": "383535f07a80ed3bb677bf77886a068c0130320024d20e9acb169cb97c346a59"
+    },
+    "artifacts/evaluation/comparative-evaluation/semantic-orchestrated-graph-2026-11-26/responses-provenance.json": {
+      "original_sha256": "e56b1d0d9e776652099098e1c12304730ae4001790afbb62a27f9fc798490e43",
+      "transformed_sha256": "f624b8c985027832be13c2398af563927ab10916347876730eb69bf49cbdc205"
+    },
+    "artifacts/evaluation/comparative-evaluation/semantic-orchestrated-graph-2026-11-26/responses.jsonl": {
+      "original_sha256": "756578debb94ed5925165425baa23af853d680a97097d867a2c6e1bc71ad7d55",
+      "transformed_sha256": "c65f74b1123449bc971dfe296e07ae86ec3dc84a7cfee9ab187db79ca8c6d857"
+    },
+    "artifacts/evaluation/comparative-evaluation/semantic-orchestrated-graph-v2-2026-11-26/custom-provenance.json": {
+      "original_sha256": "51de4ff128c5cca24c0d906d4ef408d2aa29aa9250124e0e66e733e1feeb9986",
+      "transformed_sha256": "e192307b450e27707def035f206384d6a14db024059842b8b11a6ea3fd04bf81"
+    },
+    "artifacts/evaluation/comparative-evaluation/semantic-orchestrated-graph-v2-2026-11-26/custom.jsonl": {
+      "original_sha256": "96757a5adfd25927ed99e55d1ca22d9c9d6e99b66a8277a3350e2261aa454aaa",
+      "transformed_sha256": "5f9c37b8300a2b5eb4ea8a7cd5c586f256c1107d9880a05ca380297ee372b1cf"
+    },
+    "artifacts/evaluation/comparative-evaluation/semantic-orchestrated-graph-v2-2026-11-26/ragas-provenance.json": {
+      "original_sha256": "70d7c24e39ffc95ae99ca7a69d1a5656c05d923034c1a96a4550872f2f84cc9c",
+      "transformed_sha256": "6e98af43a5f65d1ec0e12dc614f2e6e0a05130879a220222bbed73c68a9d622d"
+    },
+    "artifacts/evaluation/comparative-evaluation/semantic-orchestrated-graph-v2-2026-11-26/ragas.jsonl": {
+      "original_sha256": "88fd8507bb74603d0632a96bd4f5cd5892f05a03a9f722abbcc704fddb97cf5e",
+      "transformed_sha256": "d89b3f2f6fec48d9959ee5524d4114a563594571f6b2c7320b49e38c41744089"
+    },
+    "artifacts/evaluation/comparative-evaluation/semantic-orchestrated-graph-v2-2026-11-26/responses-provenance.json": {
+      "original_sha256": "c069802d43d841d344a93fd4109ae045bf094e2f4af2bae016097c649cc94470",
+      "transformed_sha256": "6cb1b4e878644406513c5d51425fdf513baa37cdf5646d9e8e2463f77eb854de"
+    },
+    "artifacts/evaluation/comparative-evaluation/semantic-orchestrated-graph-v2-2026-11-26/responses.jsonl": {
+      "original_sha256": "bdfa73991cc16a3f90d2a1ed5a2c5ac60766f40ed1d688bbdce0c4af311097eb",
+      "transformed_sha256": "126124ad9c4ebd6bb4a9cd6a12419ae1c550c4980422b496beeecd77feb2a146"
+    },
+    "artifacts/evaluation/comparative-evaluation/summary-v2.json": {
+      "original_sha256": "00018708b004d90e6b8e70ec4a4fe679574f7d1668d3ac68d5967bd92c9a5ad1",
+      "transformed_sha256": "94bec587e4f0fa659fa3b827eba2e4d95c9075ad826bc56fccd2d1f0dd14b7aa"
+    },
+    "artifacts/evaluation/comparative-evaluation/summary-v3.json": {
+      "original_sha256": "f8e16975bf0a39ef690d7e0b72e1aaf699f09cffa1e156e34e03f196440f33de",
+      "transformed_sha256": "b7c807809ae90d9230c8baa6672a91490ec19253c86db6f4121439fc331660ba"
+    }
+  }
+}

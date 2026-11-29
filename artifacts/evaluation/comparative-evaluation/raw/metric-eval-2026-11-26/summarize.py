@@ -6,7 +6,7 @@ rows=[json.loads(line) for line in (here/'judgments.jsonl').read_text().splitlin
 judgments=[r for r in rows if r['status']=='success']
 assert len(judgments)==264 and len({(r['case_id'],r['mode']) for r in judgments})==264
 result={}
-for mode in ('two-step','agentic','graph','multi-agent'):
+for mode in ('two-step','agentic','graph','orchestrated-graph'):
     group=[r['judgment'] for r in judgments if r['mode']==mode]
     assert len(group)==66
     nonempty=[j for j in group if j['chunk_relevance']]
