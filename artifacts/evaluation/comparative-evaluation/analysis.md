@@ -1,6 +1,8 @@
 # Evaluation analysis: Explainable Agentic RAG
 
-This document explains how we created and reviewed the questions, ran the system, measured its responses, investigated failures, and evaluated the updated multi-agent workflow. The measurements describe this project's research corpus and sample; they are not production accuracy guarantees. The [experiment report](report.md) preserves the longer experiment history and case-level observations.
+This document explains how we created and reviewed the questions, ran the system, measured its responses, investigated failures, and evaluated the updated orchestrated graph workflow. The measurements describe this project's research corpus and sample; they are not production accuracy guarantees. The [experiment report](report.md) preserves the longer experiment history and case-level observations.
+
+Historical run records, including prompt labels, were renamed to match current workflow terminology; measured outputs and run dates are retained. The evaluations were performed before this rename and were not rerun. The [artifact rename manifest](artifact-rename-manifest.json) records original and transformed hashes and the original revision; runtime provenance still identifies the historical application.
 
 ## Start here: what the system does
 
@@ -13,16 +15,15 @@ This project compares four ways to run that process:
 | Two-step | Searches once, then generates an answer from the returned chunks. |
 | Agentic | Lets a model decide when to use the search tool; it may search more than once. |
 | Graph | Runs retrieval, answer generation, verification, and review as steps in a stateful workflow. |
-| Multi-agent | Routes work among planner, retriever, explainer, and verifier roles in a shared workflow. These are workflow roles, not separate deployed services. |
+| Orchestrated graph | Routes work among planner, retriever, explainer, and verifier roles in a shared workflow. These are workflow roles, not separate deployed services. |
 
 The project calls itself **explainable** because it returns evidence details and, for workflows that provide it, a history of routing decisions. These records help someone inspect what the system did. They do not by themselves prove that an answer is correct or that every claim is supported.
 
 ## What we found
 
-- In the historical four-mode run, the multi-agent workflow processed all 66 questions but withheld every final answer. Its drafts were not saved, so their answer quality could not be scored. That is why the historical tables show **N/A**, meaning *no answer was available to score*, not a score of zero.
-- After the workflow was updated to retain an explicitly **unapproved draft**, a separate multi-agent run produced 66 drafts. A model assessed 57 as supported and nine as requiring further review. All 66 final answers remained withheld for human approval.
-- An AI judge rated the new drafts as 52 complete, six partial, one incorrect, and seven abstentions. An **abstention** is a response that does not provide a substantive answer. These are model judgments of drafts, not human ratings or approved answers.
-- The 66 questions cover a small set of papers and some share source passages. The model that judged the answers belongs to the same model family as the generator. The results therefore do not establish a general winner.
+- In the latest release-policy run, all 66 calls completed. The workflow marked 58 responses verified and withheld eight. The custom AI judge classified nine responses as abstentions, including one marked verified.
+- Among the 57 substantive responses, the custom judge rated 53 complete and four partial; it rated 55 citations valid and two mixed. These are automated assessments, not human verdicts.
+- The questions cover a small set of papers, some share source passages, and the judges use the same model family as the generator. Results therefore do not establish a general winner.
 
 ## How the dataset was created and reviewed
 
@@ -62,18 +63,7 @@ A fully abstaining answer has no answer-quality score. We report abstentions and
 
 ## Historical results: four workflows
 
-The table below is the Ragas pass over the historical 264 responses. Retrieval metrics include 66 cases per mode. Answer metrics exclude full abstentions; graph answers were drafts pending review.
-
-| Mode | Context precision | Context recall | Faithfulness | Factual correctness | Answer relevancy | Substantive answers |
-|---|---:|---:|---:|---:|---:|---:|
-| Two-step | 61.4% | 78.8% | 85.9% | 19.2% | 76.2% | 59/66 |
-| Agentic | 60.3% | 94.7% | 70.7% | 21.4% | 79.4% | 66/66 |
-| Graph | 64.0% | 84.1% | 85.9% | 23.2% | 76.0% | 62/66 |
-| Multi-agent | 57.8% | 78.0% | N/A | N/A | N/A | 0/66 |
-
-The custom judge used different instructions and produced different measures. It rated complete / partial / incorrect / abstained answers as **50/6/3/7** for two-step, **62/4/0/0** for agentic, **54/5/3/4** for graph, and **0/0/0/66** for multi-agent. These counts cannot be compared directly to Ragas's numerical factual-correctness scores.
-
-All modes retrieved each case's single labeled document at least once. That 66/66 document hit rate is a weak distinction because the labels are incomplete and only one document is labeled per case. The labeled supporting page was returned for 58 two-step, 63 agentic, 56 graph, and 52 multi-agent cases.
+Historical per-case responses and scores remain available in the [run records](raw/run-2026-11-26/results.jsonl) and [Ragas scores](ragas-2026-11-26/scores.jsonl). Those earlier runs used a different workflow version and are not current head-to-head results.
 
 **Why is Ragas factual correctness low?** In one checked case, the answer correctly said that the dataset was sampled from Twitter, but Ragas scored it zero. It grouped that fact with additional details into one claim, and the short reference did not contain all those details. A zero is therefore not proof that the whole answer was false. The metric needs human calibration on this dataset before it is presented as an accuracy rate.
 
@@ -82,36 +72,26 @@ All modes retrieved each case's single labeled document at least once. That 66/6
 A **guardrail** is a check or rule intended to stop an unsafe or unsupported workflow outcome. Earlier targeted checks exposed three problems:
 
 1. A token-overlap verifier could treat “The treatment did not reduce mortality” as supported by “The treatment reduced mortality.” The sentences share words but contradict each other.
-2. When retrieval returned no chunks, the multi-agent workflow could repeatedly retry until a test recursion limit stopped it.
+2. When retrieval returned no chunks, the orchestrated graph workflow could repeatedly retry until a test recursion limit stopped it.
 3. A rejected or malformed human-review decision needed to prevent finalization.
 
-The changes stopped treating overlap as semantic proof, bounded the empty-retrieval path, and made invalid or rejected review decisions fail closed. **Fail closed** means that when the check cannot establish the required condition, the workflow does not release the answer. Those changes reduced false certification but also made the multi-agent mode withhold every final answer in the historical run. The [experiment report](report.md) describes the controlled before-and-after tests; those targeted probes were separate from the historical 264-response scoring pass.
+The changes stopped treating overlap as semantic proof, bounded the empty-retrieval path, and made invalid or rejected review decisions fail closed. **Fail closed** means that when the check cannot establish the required condition, the workflow does not release the answer. Those changes reduced false certification but also made the orchestrated graph mode withhold every final answer in the historical run. The [experiment report](report.md) describes the controlled before-and-after tests; those targeted probes were separate from the historical 264-response scoring pass.
 
-## New run: semantic assessment and multi-agent drafts
+## New run: semantic assessment and orchestrated graph drafts
 
-For this run, the multi-agent workflow retained a separate `draft_answer` for inspection and evaluation. A **semantic verifier** uses a model to assess whether each factual claim is supported, contradicted, or insufficiently supported by the returned evidence. It records chunk identifiers for the assessment and fails closed on missing evidence, invalid identifiers, malformed model output, and provider failures. A model's assessment is advisory; it is neither human approval nor proof of truth. The version used for this run withheld final answers and requested human review.
+For this run, the orchestrated graph workflow retained a separate `draft_answer` for inspection and evaluation. A **semantic verifier** uses a model to assess whether each factual claim is supported, contradicted, or insufficiently supported by the returned evidence. It records chunk identifiers for the assessment and fails closed on missing evidence, invalid identifiers, malformed model output, and provider failures. A model's assessment is advisory; it is neither human approval nor proof of truth. The version used for this run withheld final answers and requested human review.
 
-A fresh multi-agent run used the same 66 reviewed questions, `gpt-5.6-sol`, `text-embedding-3-large`, top-k 5, one retry, temperature zero, and no reranker. **Temperature zero** is a generation setting intended to reduce randomness; it does not make model outputs guaranteed or deterministic. All 66 calls returned a draft. The verifier marked **57 supported** and **nine requiring review**; all 66 final answers remained withheld. The [responses](semantic-multiagent-v2-2026-11-26/responses.jsonl), [run settings and input hashes](semantic-multiagent-v2-2026-11-26/responses-provenance.json), and [summary](semantic-multiagent-v2-2026-11-26/summary.json) record the run. A hash is a file fingerprint used to identify the exact input.
+A fresh orchestrated graph run used the same 66 reviewed questions, `gpt-5.6-sol`, `text-embedding-3-large`, top-k 5, one retry, temperature zero, and no reranker. **Temperature zero** is a generation setting intended to reduce randomness; it does not make model outputs guaranteed or deterministic. All 66 calls returned a draft. The verifier marked **57 supported** and **nine requiring review**; all 66 final answers remained withheld. The [responses](semantic-orchestrated-graph-v2-2026-11-26/responses.jsonl), [run settings and input hashes](semantic-orchestrated-graph-v2-2026-11-26/responses-provenance.json), and [summary](semantic-orchestrated-graph-v2-2026-11-26/summary.json) record the run. A hash is a file fingerprint used to identify the exact input.
 
-Three small live probes checked a supported claim, its negated contradiction, and missing evidence. The verifier marked the supported claim as supported and did not verify the other two. These probes show the observed behavior on those examples; they are too few to measure a reliable false-accept rate. See the [probe results](semantic-multiagent-v2-2026-11-26/challenge-results.jsonl).
+Three small live probes checked a supported claim, its negated contradiction, and missing evidence. The verifier marked the supported claim as supported and did not verify the other two. These probes show the observed behavior on those examples; they are too few to measure a reliable false-accept rate. See the [probe results](semantic-orchestrated-graph-v2-2026-11-26/challenge-results.jsonl).
 
-The custom judge evaluated the **drafts**, including seven that abstained. It rated the 59 substantive drafts as **52 complete, six partial, and one incorrect**; all 59 were rated relevant. It rated 52 citations valid, five mixed, and two invalid. Mean claim faithfulness was **93.9%** among those 59 drafts. Custom context precision was **37.3%** and reference-claim recall **81.4%**, each across 66 cases. These are same-model AI assessments; the [per-case judgments](semantic-multiagent-v2-2026-11-26/custom.jsonl) are not human verdicts.
+The custom judge evaluated the **drafts**, including seven that abstained. It rated the 59 substantive drafts as **52 complete, six partial, and one incorrect**; all 59 were rated relevant. It rated 52 citations valid, five mixed, and two invalid. Mean claim faithfulness was **93.9%** among those 59 drafts. Custom context precision was **37.3%** and reference-claim recall **81.4%**, each across 66 cases. These are same-model AI assessments; the [per-case judgments](semantic-orchestrated-graph-v2-2026-11-26/custom.jsonl) are not human verdicts.
 
-Ragas then scored the same new drafts. It used the custom judge's abstention labels to exclude seven cases from answer-only metrics:
+The [per-case Ragas scores](semantic-orchestrated-graph-v2-2026-11-26/ragas.jsonl) and [scoring provenance](semantic-orchestrated-graph-v2-2026-11-26/ragas-provenance.json) for this earlier draft run remain available. It was performed separately from the historical four-mode run, and the earlier version did not retain drafts, so changes cannot be attributed solely to the workflow.
 
-| Ragas metric | Mean | Cases |
-|---|---:|---:|
-| Context precision | 62.1% | 66 |
-| Context recall | 80.3% | 66 |
-| Faithfulness | 73.8% | 59 |
-| Factual correctness | 21.2% | 59 |
-| Answer relevancy | 79.5% | 59 |
+## Current orchestrated graph release policy
 
-The [per-case Ragas scores](semantic-multiagent-v2-2026-11-26/ragas.jsonl) and [scoring provenance](semantic-multiagent-v2-2026-11-26/ragas-provenance.json) are separate from the historical scores. The short-reference limitation above also applies here. The historical post-guardrail run did not retain its drafts, so we cannot calculate a paired before-and-after improvement in draft quality. The newer run was also performed separately from the historical four-mode run; differences should not be attributed solely to the workflow change.
-
-## Current multi-agent release policy
-
-The current multi-agent workflow releases an answer with `verified=true` when the semantic verifier assesses its claims as supported by retrieved evidence. If evidence is missing, a claim contradicts the evidence, identifiers are invalid, or assessment fails, the workflow returns an abstention with `verified=false`. Human approval is not required for each answer. The model-based assessment is not a guarantee of factual accuracy.
+The current orchestrated graph workflow releases an answer with `verified=true` when the semantic verifier assesses its claims as supported by retrieved evidence. If evidence is missing, a claim contradicts the evidence, identifiers are invalid, or assessment fails, the workflow returns an abstention with `verified=false`. Human approval is not required for each answer. The model-based assessment is not a guarantee of factual accuracy.
 
 The updated workflow was run on the same 66 reviewed cases. All calls completed: it marked **58 responses verified** and withheld **eight**. The custom AI judge labeled nine responses as abstentions, including one marked verified by the workflow. Among the remaining 57 substantive responses, the judge rated **53 complete and four partial** against the references; it rated **55 citations valid and two mixed**. These are automated judgments, not human ratings. A verified response can still be an abstention, illustrating that the verification status should not be read as answer quality.
 
@@ -119,7 +99,7 @@ Ragas assessed the same responses. Context precision was **66.14%** and context 
 
 ## Latency, usage, and limitations
 
-In the historical run, service p50 / p95 latency was **2.24 / 3.02 seconds** for two-step, **4.09 / 7.94** for agentic, **6.00 / 8.68** for graph, and **6.42 / 8.33** for multi-agent. The host was concurrently loaded, and index construction was excluded, so these are not isolated production benchmarks.
+In the historical run, service p50 / p95 latency was **2.24 / 3.02 seconds** for two-step, **4.09 / 7.94** for agentic, **6.00 / 8.68** for graph, and **6.42 / 8.33** for orchestrated graph. The host was concurrently loaded, and index construction was excluded, so these are not isolated production benchmarks.
 
 The historical generation callbacks recorded 737,486 input and 37,415 output tokens. A **token** is a unit of text counted by the model provider. The later custom judge recorded 442,327 input and 54,828 output tokens for successful calls; failed attempts may also have incurred usage. Embedding and index-construction usage, cached-input adjustments, and actual billed totals were not fully captured. A callback reporting zero cost does not mean the calls were free.
 
