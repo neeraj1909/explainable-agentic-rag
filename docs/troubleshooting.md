@@ -102,12 +102,12 @@ For a comparison with a different workflow, `app.rag.cli --mode two-step` and
 gate. A durable review workflow needs to persist the pending state, collect an
 explicit approve/reject decision, resume the same thread, and test both paths.
 
-## Multi-agent run uses stale state
+## Orchestrated graph run uses stale state
 
-`app.graphs.multi_agent_graph` accepts `--query` and `--thread-id`. Reusing a
+`app.graphs.orchestrated_graph` accepts `--query` and `--thread-id`. Reusing a
 thread ID can intentionally load earlier local checkpoint state.
 
-The demo writes `.langgraph_checkpoints/multi_agent_graph.pkl`. If a code or
+The demo writes `.langgraph_checkpoints/orchestrated_graph.pkl`. If a code or
 schema change makes old local state incompatible, stop all graph processes,
 back up that file, and move it out of `.langgraph_checkpoints/` before retrying.
 The directory is ignored by Git.
@@ -119,7 +119,7 @@ output directory:
 
 ```bash
 uv run python -m app.evaluation.run_ragas_eval \
-  --modes two-step agentic graph multi-agent \
+  --modes two-step agentic graph orchestrated-graph \
   --limit 2 \
   --output-dir evaluation/smoke \
   --dry-run

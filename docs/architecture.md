@@ -22,10 +22,10 @@ a persistent index, an HTTP API, or production deployment packaging.
 | `app.rag.cli` (`two-step`) | `docs/*.pdf` | Retrieve once, then generate | Canonical `RAGResponse` or readable view |
 | `app.rag.cli` (`agentic`) | `docs/*.pdf` | Model-controlled retrieval tool | Canonical `RAGResponse` or readable view |
 | `app.rag.cli` (`graph`) | `docs/*.pdf` | Single typed LangGraph | Canonical response/events or readable view |
-| `app.rag.cli` (`multi-agent`) | `docs/*.pdf` | Orchestrator-led multi-agent graph | Canonical response/events or readable view |
+| `app.rag.cli` (`orchestrated-graph`) | `docs/*.pdf` | Orchestrated graph | Canonical response/events or readable view |
 | `app.rag.cli` (`compare`) | `docs/*.pdf` | Runs two-step and agentic through one service | Two canonical result objects plus measured latency |
 | `app.graphs.agentic_rag_graph` | `docs/*.pdf` | Single typed LangGraph | Canonical response/events or readable view |
-| `app.graphs.multi_agent_graph` | `docs/*.pdf` | Orchestrator-led multi-agent graph | Canonical response/events or readable view |
+| `app.graphs.orchestrated_graph` | `docs/*.pdf` | Orchestrated graph | Canonical response/events or readable view |
 | `app.evaluation.run_ragas_eval` | Ten-question JSONL set and `docs/*.pdf` | Selected local-PDF modes through `RAGService`, then public RAGAS metrics | JSON manifest and per-run JSONL rows |
 
 All runtime CLIs emit the versioned canonical response with `--json`; streaming
@@ -33,6 +33,13 @@ paths emit canonical progress events followed by exactly one response. Public
 error normalization is still missing. The caller selects a mode explicitly;
 no top-level supervisor automatically chooses among the four local-PDF
 workflows.
+
+The `orchestrated-graph` mode uses a rule-based
+orchestrator and shared-state LangGraph nodes for planning, retrieval, generation,
+and verification.
+These nodes are workflow roles, not independently deployed autonomous agents.
+The planner and explainer use the configured chat model; the verifier uses the
+configured model as well. The single graph instead uses direct conditional edges.
 
 ## Current application-service seam
 
@@ -110,7 +117,7 @@ not assumed.
   through the service boundary.
 - `app/graphs/agentic_rag_graph.py` implements the single graph, including
   rewrite, bounded retry, heuristic verification, and an interrupt branch.
-- `app/graphs/multi_agent_graph.py` implements planner, retriever, explainer,
+- `app/graphs/orchestrated_graph.py` implements planner, retriever, explainer,
   verifier, routing, event streaming, and demo checkpoint persistence.
 - `app/evaluation/systems.py` adapts selected local-PDF modes to evaluation
   questions while sharing one canonical `RAGService`.
@@ -154,11 +161,11 @@ graph interrupts. Only explicit approval can finalize a review draft; rejection
 or malformed approval withholds it. The CLI does not yet collect a decision or
 durably resume the run.
 
-The multi-agent graph combines `InMemorySaver` with LangGraph
+The orchestrated graph combines `InMemorySaver` with LangGraph
 `PersistentDict` stores and explicitly syncs them to
-`.langgraph_checkpoints/multi_agent_graph.pkl`. This is useful for a local demo,
+`.langgraph_checkpoints/orchestrated_graph.pkl`. This is useful for a local demo,
 not a concurrent or production-grade state store. Empty retrieval is bounded by
-the retry budget; an unverified answer is withheld with a review action.
+the retry budget; an unverified answer is withheld with an abstention.
 
 ## Observability
 
@@ -210,7 +217,7 @@ flowchart TD
     MODES --> BASELINE[Two-step]
     MODES --> AGENT[Agentic]
     MODES --> SINGLE[Single graph]
-    MODES --> MULTI[Multi-agent graph]
+    MODES --> MULTI[Orchestrated graph]
     BASELINE --> VERIFY[Claim-to-evidence verifier]
     AGENT --> VERIFY
     SINGLE --> VERIFY
